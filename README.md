@@ -10,7 +10,7 @@ Updated static website for DISE Career Institute, Chirawa, Rajasthan.
 - Fee shown in the supplied poster: ₹1,000
 - Student achievement highlights from supplied posters
 - Institute logo, 10-years-of-trust mark and poster gallery
-- WhatsApp enquiry form connected to 919664161462
+- WhatsApp enquiry form connected to 919694082583
 - Responsive layout for mobile and desktop
 
 ## Run locally

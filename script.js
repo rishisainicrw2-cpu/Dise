@@ -1,6 +1,6 @@
 // IMPORTANT: Replace this placeholder with the institute's WhatsApp number.
  // Use country code + number, without +, spaces or dashes. Example format: 91XXXXXXXXXX
-const WHATSAPP_NUMBER = "919664161462";
+const WHATSAPP_NUMBER = "919694082583";
 
 const menuToggle = document.getElementById("menuToggle");
 const mainNav = document.getElementById("mainNav");
