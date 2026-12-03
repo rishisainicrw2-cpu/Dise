@@ -1,0 +1,183 @@
+{
+  "announcement": {
+    "enabled": false,
+    "text": "",
+    "link": ""
+  },
+  "hero": {
+    "text": "A focused learning environment for students from Class 1 to 12. Strengthen your fundamentals in Mathematics and Science with DISE Career Institute."
+  },
+  "contact": {
+    "address": "Karmasthali, Jangir Colony, Mandrela Bypass, Chirawa, Rajasthan",
+    "call": "9664161462",
+    "whatsapp": "919694082583",
+    "email": "diseparivar@gmail.com"
+  },
+  "dts": {
+    "fee": "₹1,000/-",
+    "schedule": "09 Dec 2026 – 28 Jan 2027",
+    "groups": [
+      {
+        "title": "December 2026 · Topic-wise tests",
+        "tests": [
+          {
+            "test": "DTS-01",
+            "date": "09 Dec 2026",
+            "day": "Wednesday",
+            "subject": "Maths",
+            "syllabus": "Chapters 1 to 5"
+          },
+          {
+            "test": "DTS-02",
+            "date": "12 Dec 2026",
+            "day": "Saturday",
+            "subject": "Science",
+            "syllabus": "Complete Physics"
+          },
+          {
+            "test": "DTS-03",
+            "date": "15 Dec 2026",
+            "day": "Tuesday",
+            "subject": "Maths",
+            "syllabus": "Chapters 6 to 9"
+          },
+          {
+            "test": "DTS-04",
+            "date": "18 Dec 2026",
+            "day": "Friday",
+            "subject": "Science",
+            "syllabus": "Complete Chemistry"
+          },
+          {
+            "test": "DTS-05",
+            "date": "21 Dec 2026",
+            "day": "Monday",
+            "subject": "Maths",
+            "syllabus": "Chapters 10 to 14"
+          },
+          {
+            "test": "DTS-06",
+            "date": "24 Dec 2026",
+            "day": "Thursday",
+            "subject": "Science",
+            "syllabus": "Complete Biology"
+          }
+        ]
+      },
+      {
+        "title": "January 2027 · Full syllabus tests",
+        "tests": [
+          {
+            "test": "DTS-07",
+            "date": "05 Jan 2027",
+            "day": "Tuesday",
+            "subject": "Maths",
+            "syllabus": "Complete Syllabus"
+          },
+          {
+            "test": "DTS-08",
+            "date": "08 Jan 2027",
+            "day": "Friday",
+            "subject": "Science",
+            "syllabus": "Complete Syllabus"
+          },
+          {
+            "test": "DTS-09",
+            "date": "11 Jan 2027",
+            "day": "Monday",
+            "subject": "Maths",
+            "syllabus": "Complete Syllabus"
+          },
+          {
+            "test": "DTS-10",
+            "date": "14 Jan 2027",
+            "day": "Thursday",
+            "subject": "Science",
+            "syllabus": "Complete Syllabus"
+          },
+          {
+            "test": "DTS-11",
+            "date": "18 Jan 2027",
+            "day": "Monday",
+            "subject": "Maths",
+            "syllabus": "Complete Syllabus"
+          },
+          {
+            "test": "DTS-12",
+            "date": "21 Jan 2027",
+            "day": "Thursday",
+            "subject": "Science",
+            "syllabus": "Complete Syllabus"
+          },
+          {
+            "test": "DTS-13",
+            "date": "25 Jan 2027",
+            "day": "Monday",
+            "subject": "Maths",
+            "syllabus": "Complete Syllabus"
+          },
+          {
+            "test": "DTS-14",
+            "date": "28 Jan 2027",
+            "day": "Thursday",
+            "subject": "Science",
+            "syllabus": "Complete Syllabus"
+          }
+        ]
+      }
+    ]
+  },
+  "toppers": [
+    {
+      "name": "Krish Saini",
+      "score": "100/100",
+      "subject": "Mathematics",
+      "percent": "93.17%",
+      "board": "X RBSE"
+    },
+    {
+      "name": "Rashi Lata",
+      "score": "100/100",
+      "subject": "Mathematics",
+      "percent": "92.17%",
+      "board": "X RBSE"
+    },
+    {
+      "name": "Tanisha",
+      "score": "100/100",
+      "subject": "Mathematics",
+      "percent": "91.40%",
+      "board": "XII RBSE"
+    },
+    {
+      "name": "Sakshi",
+      "score": "96/100",
+      "subject": "Science",
+      "percent": "90.83%",
+      "board": "X RBSE"
+    },
+    {
+      "name": "Jatin Saini",
+      "score": "93/100",
+      "subject": "Mathematics",
+      "percent": "90.83%",
+      "board": "X RBSE"
+    },
+    {
+      "name": "Komal Dara",
+      "score": "95/100",
+      "subject": "Science",
+      "percent": "86.67%",
+      "board": "X RBSE"
+    },
+    {
+      "name": "Harshit Kaswan",
+      "score": "97/100",
+      "subject": "Mathematics",
+      "percent": "80.67%",
+      "board": "X RBSE"
+    }
+  ],
+  "resultsPoster": "assets/dise-results-poster.jpg",
+  "gallery": []
+}

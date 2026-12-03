@@ -1,6 +1,6 @@
-// IMPORTANT: Replace this placeholder with the institute's WhatsApp number.
- // Use country code + number, without +, spaces or dashes. Example format: 91XXXXXXXXXX
-const WHATSAPP_NUMBER = "919694082583";
+// WhatsApp number (country code + number, digits only). It is overridden by
+// content.json, which can be edited from admin.html.
+let WHATSAPP_NUMBER = "919694082583";
 
 const menuToggle = document.getElementById("menuToggle");
 const mainNav = document.getElementById("mainNav");
@@ -36,7 +36,7 @@ document.getElementById("enquiryForm").addEventListener("submit", event => {
   }
 
   const message = [
-    "Hello DISE Coaching Institute,",
+    "Hello DISE Career Institute,",
     "I would like to enquire about admission.",
     `Name: ${name}`,
     `Mobile: ${phone}`,
@@ -75,3 +75,79 @@ if (!reduceMotion && "IntersectionObserver" in window) {
 
   revealTargets.forEach(element => revealObserver.observe(element));
 }
+
+
+// ---- Editable content (content.json, managed from admin.html) ----
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const digits = v => String(v ?? "").replace(/\D/g, "");
+const withCountry = v => { const d = digits(v); return d.length === 10 ? "91" + d : d; };
+const setText = (id, v) => { const el = document.getElementById(id); if (el && v != null && v !== "") el.textContent = v; };
+// Only allow normal web links / site-relative paths in editable content.
+const safeUrl = u => /^(https?:\/\/|\/|[\w.-]+\/|#|mailto:|tel:)/i.test(String(u || "")) ? String(u) : "";
+
+function applyContent(c) {
+  if (!c) return;
+  const ann = document.getElementById("announce");
+  if (ann && c.announcement && c.announcement.enabled && c.announcement.text) {
+    ann.textContent = c.announcement.text;
+    const href = safeUrl(c.announcement.link);
+    if (href) ann.setAttribute("href", href); else ann.removeAttribute("href");
+    ann.hidden = false;
+  }
+  if (c.hero) setText("heroText", c.hero.text);
+
+  const k = c.contact || {};
+  setText("cAddress", k.address);
+  if (k.call) {
+    const tel = "tel:+" + withCountry(k.call);
+    ["cCall", "footCall"].forEach(id => { const a = document.getElementById(id); if (a) { a.textContent = k.call; a.href = tel; } });
+  }
+  if (k.whatsapp) {
+    const w = withCountry(k.whatsapp);
+    if (w) {
+      WHATSAPP_NUMBER = w;
+      const a = document.getElementById("cWhats");
+      if (a) {
+        a.href = "https://wa.me/" + w;
+        a.textContent = w.length === 12 && w.startsWith("91") ? `+91 ${w.slice(2, 7)} ${w.slice(7)}` : "+" + w;
+      }
+    }
+  }
+  if (k.email) { const a = document.getElementById("cEmail"); if (a) { a.textContent = k.email; a.href = "mailto:" + k.email; } }
+
+  const d = c.dts;
+  if (d) {
+    setText("dtsFee", d.fee);
+    setText("dtsSchedule", d.schedule);
+    if (Array.isArray(d.groups)) {
+      const all = d.groups.flatMap(g => g.tests || []);
+      const maths = all.filter(t => /math/i.test(t.subject)).length;
+      const sci = all.filter(t => /sci/i.test(t.subject)).length;
+      const two = n => String(n).padStart(2, "0");
+      setText("mathCount", two(maths)); setText("sciCount", two(sci));
+      setText("totalTests", `${all.length} TOTAL TESTS`);
+      const box = document.getElementById("dtsTables");
+      if (box) box.innerHTML = d.groups.map(g => `<h3 class="schedule-title">${esc(g.title)}</h3>
+        <div class="table-scroll"><table class="test-table"><thead><tr><th>Test</th><th>Date</th><th>Day</th><th>Subject</th><th>Syllabus</th></tr></thead><tbody>${
+          (g.tests || []).map(t => `<tr><td>${esc(t.test)}</td><td>${esc(t.date)}</td><td>${esc(t.day)}</td><td>${esc(t.subject)}</td><td>${esc(t.syllabus)}</td></tr>`).join("")
+        }</tbody></table></div>`).join("");
+    }
+  }
+
+  const grid = document.getElementById("toppersGrid");
+  if (grid && Array.isArray(c.toppers)) {
+    grid.innerHTML = c.toppers.map(t => `<article><strong>${esc(t.name)}</strong><b>${esc(t.score)}</b><span>${[t.subject, t.percent, t.board].filter(Boolean).map(esc).join(" · ")}</span></article>`).join("");
+  }
+  const poster = document.getElementById("resultsImg");
+  if (poster && c.resultsPoster) { const u = safeUrl(c.resultsPoster); if (u) poster.src = u; }
+  const gal = document.getElementById("gallery");
+  if (gal && Array.isArray(c.gallery) && c.gallery.length) {
+    gal.innerHTML = c.gallery.map(g => safeUrl(g.src) ? `<figure><img src="${esc(safeUrl(g.src))}" alt="${esc(g.caption || "DISE")}" loading="lazy">${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ""}</figure>` : "").join("");
+    gal.hidden = false;
+  }
+}
+
+fetch("content.json", { cache: "no-cache" })
+  .then(r => (r.ok ? r.json() : null))
+  .then(applyContent)
+  .catch(() => {});
