@@ -121,3 +121,5 @@ body{overflow-x:hidden}
  .dts-plus{font-size:1.5rem}
  .dts-total{font-size:1.15rem}
 }
+.achievement-images{grid-template-columns:1fr;justify-items:center}
+.achievement-images img{max-width:640px}
