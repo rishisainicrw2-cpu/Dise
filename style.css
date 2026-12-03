@@ -132,3 +132,12 @@ body{overflow-x:hidden}
 .gallery-grid figure{margin:0;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 8px 24px #14244812}
 .gallery-grid img{display:block;width:100%;height:auto}
 .gallery-grid figcaption{padding:10px;text-align:center;font-weight:700;color:#102653}
+
+/* Topper cards with photos */
+.toppers-grid article.has-photo{display:flex;align-items:center;gap:14px;padding:14px}
+.topper-photo{width:76px;height:76px;flex:0 0 76px;border-radius:50%;object-fit:cover;object-position:center 20%;border:3px solid #d6a900;background:#fff}
+.topper-info{min-width:0}
+.topper-info strong,.topper-info b,.topper-info span{display:block}
+.topper-info strong{font-size:1.05rem;color:#102653}
+.topper-info b{font-size:1.5rem;color:#d6a900;margin:4px 0}
+.topper-info span{font-size:.85rem;color:#596276}

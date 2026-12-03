@@ -252,11 +252,21 @@ img.preview{max-width:100%;max-height:260px;border-radius:10px;border:1px solid 
     const box = $("toppers"); box.textContent = "";
     content.toppers.forEach((t, i) => box.append(h("div", { class: "row" },
       h("div", { class: "rowhead" }, h("span", {}, t.name || "Student"), h("button", { class: "danger", onclick: () => { content.toppers.splice(i, 1); markDirty(); renderToppers(); } }, "Remove")),
+      (() => {
+        const img = h("img", { src: t.photo ? imgSrc(t.photo) : "", alt: "", style: "width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);" + (t.photo ? "" : "display:none") });
+        const file = h("input", { type: "file", accept: "image/*" });
+        file.onchange = async e => {
+          const f = e.target.files[0]; if (!f) return;
+          try { t.photo = await stage(f, 500); img.src = imgSrc(t.photo); img.style.display = ""; markDirty(); }
+          catch (err) { say($("msg"), err.message, "err"); }
+        };
+        return h("div", { style: "display:flex;gap:12px;align-items:center;margin:10px 0 0" }, img, h("div", { style: "flex:1;min-width:0" }, h("label", { style: "margin-top:0" }, "Student photo"), file));
+      })(),
       h("div", { class: "grid2" }, field("Name", t, "name"), field("Marks", t, "score", "100/100")),
       h("div", { class: "grid3" }, field("Subject", t, "subject", "Mathematics"), field("Percentage", t, "percent", "93.17%"), field("Class / board", t, "board", "X RBSE"))
     )));
   }
-  $("addTopper").onclick = () => { content.toppers.push({ name: "", score: "", subject: "", percent: "", board: "" }); markDirty(); renderToppers(); };
+  $("addTopper").onclick = () => { content.toppers.push({ name: "", score: "", subject: "", percent: "", board: "", photo: "" }); markDirty(); renderToppers(); };
 
   function renderGallery() {
     const box = $("gallery"); box.textContent = "";
@@ -283,8 +293,8 @@ img.preview{max-width:100%;max-height:260px;border-radius:10px;border:1px solid 
       img.src = url;
     });
   }
-  async function stage(file) {
-    const dataUrl = await shrink(file);
+  async function stage(file, maxW) {
+    const dataUrl = await shrink(file, maxW);
     const slug = (file.name.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "image").slice(0, 40);
     const path = `assets/uploads/${Date.now()}-${slug}.jpg`;
     pending.set(path, dataUrl.split(",")[1]); previews.set(path, dataUrl);
@@ -331,7 +341,7 @@ img.preview{max-width:100%;max-height:260px;border-radius:10px;border:1px solid 
     const wa = (content.contact.whatsapp || "").replace(/\D/g, "");
     if (wa && wa.length !== 10 && wa.length < 11) { say(m, "WhatsApp number looks too short.", "err"); btn.disabled = false; return; }
     try {
-      const used = new Set([content.resultsPoster, ...content.gallery.map(g => g.src)]);
+      const used = new Set([content.resultsPoster, ...content.gallery.map(g => g.src), ...content.toppers.map(t => t.photo)]);
       const todo = [...pending.keys()].filter(p => used.has(p));
       for (let i = 0; i < todo.length; i++) {
         say(m, `Uploading image ${i + 1} of ${todo.length}…`, "");

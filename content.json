@@ -133,49 +133,56 @@
       "score": "100/100",
       "subject": "Mathematics",
       "percent": "93.17%",
-      "board": "X RBSE"
+      "board": "X RBSE",
+      "photo": "assets/toppers/krish-saini.jpg"
     },
     {
       "name": "Rashi Lata",
       "score": "100/100",
       "subject": "Mathematics",
       "percent": "92.17%",
-      "board": "X RBSE"
+      "board": "X RBSE",
+      "photo": "assets/toppers/rashi-lata.jpg"
     },
     {
       "name": "Tanisha",
       "score": "100/100",
       "subject": "Mathematics",
       "percent": "91.40%",
-      "board": "XII RBSE"
+      "board": "XII RBSE",
+      "photo": "assets/toppers/tanisha.jpg"
     },
     {
       "name": "Sakshi",
       "score": "96/100",
       "subject": "Science",
       "percent": "90.83%",
-      "board": "X RBSE"
+      "board": "X RBSE",
+      "photo": "assets/toppers/sakshi.jpg"
     },
     {
       "name": "Jatin Saini",
       "score": "93/100",
       "subject": "Mathematics",
       "percent": "90.83%",
-      "board": "X RBSE"
+      "board": "X RBSE",
+      "photo": "assets/toppers/jatin-saini.jpg"
     },
     {
       "name": "Komal Dara",
       "score": "95/100",
       "subject": "Science",
       "percent": "86.67%",
-      "board": "X RBSE"
+      "board": "X RBSE",
+      "photo": "assets/toppers/komal-dara.jpg"
     },
     {
       "name": "Harshit Kaswan",
       "score": "97/100",
       "subject": "Mathematics",
       "percent": "80.67%",
-      "board": "X RBSE"
+      "board": "X RBSE",
+      "photo": "assets/toppers/harshit-kaswan.jpg"
     }
   ],
   "resultsPoster": "assets/dise-results-poster.jpg",

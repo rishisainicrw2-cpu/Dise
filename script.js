@@ -136,7 +136,10 @@ function applyContent(c) {
 
   const grid = document.getElementById("toppersGrid");
   if (grid && Array.isArray(c.toppers)) {
-    grid.innerHTML = c.toppers.map(t => `<article><strong>${esc(t.name)}</strong><b>${esc(t.score)}</b><span>${[t.subject, t.percent, t.board].filter(Boolean).map(esc).join(" · ")}</span></article>`).join("");
+    grid.innerHTML = c.toppers.map(t => {
+      const p = safeUrl(t.photo);
+      return `<article class="${p ? "has-photo" : ""}">${p ? `<img class="topper-photo" src="${esc(p)}" alt="${esc(t.name)}" loading="lazy">` : ""}<div class="topper-info"><strong>${esc(t.name)}</strong><b>${esc(t.score)}</b><span>${[t.subject, t.percent, t.board].filter(Boolean).map(esc).join(" · ")}</span></div></article>`;
+    }).join("");
   }
   const poster = document.getElementById("resultsImg");
   if (poster && c.resultsPoster) { const u = safeUrl(c.resultsPoster); if (u) poster.src = u; }
