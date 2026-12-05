@@ -153,4 +153,79 @@ function applyContent(c) {
 fetch("content.json", { cache: "no-cache" })
   .then(r => (r.ok ? r.json() : null))
   .then(applyContent)
-  .catch(() => {});
+  .catch(() => {})
+  .finally(() => { initPops(); initCounters(); });
+
+
+// ---- Extra motion: scroll progress, header, scrollspy, counters, pop-ins, parallax, back-to-top ----
+const header = document.querySelector(".site-header");
+const bar = document.createElement("div"); bar.className = "scroll-progress"; document.body.append(bar);
+const toTop = document.createElement("button"); toTop.className = "to-top"; toTop.type = "button"; toTop.setAttribute("aria-label", "Back to top"); toTop.textContent = "↑";
+toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }));
+document.body.append(toTop);
+
+let ticking = false;
+function onScroll() {
+  const y = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight;
+  bar.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
+  if (header) header.classList.toggle("scrolled", y > 20);
+  toTop.classList.toggle("show", y > 700);
+  ticking = false;
+}
+window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+onScroll();
+
+// highlight the nav link of the section on screen
+if ("IntersectionObserver" in window) {
+  const links = [...document.querySelectorAll("#mainNav a[href^='#']")];
+  const spy = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting) links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id));
+    });
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  links.forEach(a => { const t = document.querySelector(a.getAttribute("href")); if (t) spy.observe(t); });
+}
+
+// pop-in animation for cards, table rows, images (runs after content.json is applied)
+function initPops() {
+  if (reduceMotion || !("IntersectionObserver" in window)) return;
+  const groups = [".toppers-grid article", ".dts-facts article", ".dts-benefits span", ".gallery-grid figure", ".achievement-images img", ".trust-row", ".dts-cta"];
+  groups.forEach(sel => document.querySelectorAll(sel).forEach((el, i) => { el.classList.add("pop"); el.style.setProperty("--i", i % 8); }));
+  document.querySelectorAll("#dtsTables .table-scroll").forEach(el => {
+    el.classList.add("pop-rows");
+    el.querySelectorAll("tbody tr").forEach((tr, i) => tr.style.setProperty("--r", i));
+  });
+  const io = new IntersectionObserver((entries, o) => entries.forEach(en => {
+    if (en.isIntersecting) { en.target.classList.add("is-in"); o.unobserve(en.target); }
+  }), { threshold: 0.12, rootMargin: "0px 0px -30px 0px" });
+  document.querySelectorAll(".pop, .pop-rows").forEach(el => io.observe(el));
+}
+
+// count-up numbers
+function initCounters() {
+  const els = [...document.querySelectorAll(".quick-strip strong, #mathCount, #sciCount")].filter(el => /^\d+\+?$/.test(el.textContent.trim()));
+  if (reduceMotion || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((entries, o) => entries.forEach(en => {
+    if (!en.isIntersecting) return;
+    o.unobserve(en.target);
+    const el = en.target, txt = el.textContent.trim(), m = txt.match(/^(\d+)(\+?)$/), end = parseInt(m[1], 10), pad = m[1].length, t0 = performance.now(), dur = 1300;
+    const step = now => {
+      const p = Math.min(1, (now - t0) / dur), v = Math.round(end * (1 - Math.pow(1 - p, 3)));
+      el.textContent = String(v).padStart(pad, "0") + m[2];
+      if (p < 1) requestAnimationFrame(step); else el.textContent = txt;
+    };
+    requestAnimationFrame(step);
+  }), { threshold: 0.6 });
+  els.forEach(el => io.observe(el));
+}
+
+// gentle hero parallax following the pointer (desktop only)
+const heroSection = document.querySelector(".hero"), heroArt = document.querySelector(".hero-art");
+if (heroSection && heroArt && !reduceMotion && window.matchMedia("(hover:hover) and (pointer:fine)").matches) {
+  heroSection.addEventListener("mousemove", e => {
+    const r = heroSection.getBoundingClientRect();
+    heroArt.style.setProperty("--mx", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+    heroArt.style.setProperty("--my", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+  });
+  heroSection.addEventListener("mouseleave", () => { heroArt.style.setProperty("--mx", 0); heroArt.style.setProperty("--my", 0); });
+}
