@@ -100,7 +100,7 @@ async function render() {
   const s = SECTIONS.find(x => x.id === state.section), v = $("view"); v.replaceChildren(h("p", { class: "muted" }, "Loading…"));
   try {
     const fn = { overview: pgOverview, assistant: pgAssistant, telegram: pgTelegram, logs: pgLogs, security: pgSecurity }[s.id];
-    v.replaceChildren(...[].concat(fn ? await fn() : await pgForm(s)));
+    v.replaceChildren(...[].concat(fn ? await fn() : await pgForm(s)).filter(x => x != null && x !== false));
   } catch (e) { v.replaceChildren(h("div", { class: "card" }, h("h3", {}, "Could not load this page"), h("p", { class: "error" }, e.message))); }
   updateDirty();
 }

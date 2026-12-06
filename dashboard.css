@@ -94,3 +94,5 @@ code{background:var(--panel2);border:1px solid var(--line);border-radius:6px;pad
   .msg{max-width:96%}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+[hidden]{display:none!important}
