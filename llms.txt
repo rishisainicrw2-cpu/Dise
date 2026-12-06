@@ -1,0 +1,11 @@
+# DISE Career Institute
+
+> Coaching institute in Chirawa, Rajasthan, India for CBSE and RBSE students, Classes 1-12, Mathematics and Science, with foundation courses and the DTS Exam 2027 (14 board-preparation tests for Class 10).
+
+## Pages
+- [Home](https://dise.us.mw/): overview, classes, subjects, DTS Exam 2027, student results, notices, courses, fees, timetable, study material
+- [Contact](https://dise.us.mw/#contact): phone 9664161462, WhatsApp +91 96940 82583, email diseparivar@gmail.com
+- [Structured data](https://dise.us.mw/content.json): current website content in JSON
+
+## Location
+Karmasthali, Jangir Colony, Mandrela Bypass, Chirawa, Rajasthan 333026
