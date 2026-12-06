@@ -47,10 +47,10 @@ export async function login(req, res, password, logFn) {
   const ok = typeof password === "string" && password.length > 0 && safeEq(password, expected);
   if (!ok) {
     await new Promise(r => setTimeout(r, 600));
-    logFn && logFn({ actor: ip, action: "login_failed", summary: "Wrong password" });
+    if (logFn) await logFn({ actor: ip, action: "login_failed", summary: "Wrong password" });
     throw new HttpError(401, "Wrong password.");
   }
   resetRateLimit(key);
-  logFn && logFn({ actor: ip, action: "login", summary: "Admin logged in" });
+  if (logFn) await logFn({ actor: ip, action: "login", summary: "Admin logged in" });
   send(res, 200, { ok: true }, { "Set-Cookie": cookie(makeSession(), SESSION_HOURS * 3600) });
 }
