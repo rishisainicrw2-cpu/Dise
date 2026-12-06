@@ -87,6 +87,7 @@ const safeUrl = u => /^(https?:\/\/|\/|[\w.-]+\/|#|mailto:|tel:)/i.test(String(u
 
 function applyContent(c) {
   if (!c) return;
+  try { renderSections(c); } catch (e) { console.error(e); }
   const ann = document.getElementById("announce");
   if (ann && c.announcement && c.announcement.enabled && c.announcement.text) {
     ann.textContent = c.announcement.text;
@@ -148,6 +149,90 @@ function applyContent(c) {
     gal.innerHTML = c.gallery.map(g => safeUrl(g.src) ? `<figure><img src="${esc(safeUrl(g.src))}" alt="${esc(g.caption || "DISE")}" loading="lazy">${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ""}</figure>` : "").join("");
     gal.hidden = false;
   }
+}
+
+
+// ---- Editable sections (hidden when empty). All text is inserted with textContent, never as HTML. ----
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null && text !== "") n.textContent = text; return n; };
+const fill = (id, nodes) => { const box = document.getElementById(id); if (!box) return; box.replaceChildren(...nodes); const sec = box.closest("section"); if (sec) sec.hidden = nodes.length === 0; };
+const fmtDate = d => { const t = Date.parse(d); return Number.isNaN(t) ? "" : new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); };
+
+const POP = ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? " pop" : "";
+function renderSections(c) {
+  const h = c.hero || {};
+  const eb = document.getElementById("heroEyebrow");
+  if (eb && h.eyebrow) { const sp = eb.querySelector("span"); eb.replaceChildren(sp, document.createTextNode(" " + h.eyebrow)); }
+  const t = document.getElementById("heroTitle");
+  if (t && h.titleLine1) {
+    const keep = t.querySelector(".sr-only");
+    const em = el("em", "", h.titleEm || "");
+    t.replaceChildren(...(keep ? [keep] : []), document.createTextNode(h.titleLine1), document.createElement("br"), ...(h.titleEm ? [em, document.createTextNode(" ")] : []), document.createTextNode(h.titleLine2 || ""));
+  }
+  const a = c.about;
+  if (a) {
+    const e1 = document.getElementById("aboutEyebrow"); if (e1 && a.eyebrow) e1.textContent = a.eyebrow;
+    setText("aboutHeading", a.heading); setText("aboutText", a.text);
+    if (Array.isArray(a.values) && a.values.length) {
+      const icons = ["◎", "✳", "↗", "◆", "●", "▲"];
+      document.getElementById("valueGrid").replaceChildren(...a.values.map((v, i) => {
+        const card = el("article", "value-card" + POP + (i === 1 ? " featured" : ""));
+        card.append(el("span", "value-number", String(i + 1).padStart(2, "0")), el("div", "value-icon", icons[i % icons.length]), el("h3", "", v.title), el("p", "", v.text));
+        return card;
+      }));
+    }
+  }
+  if (Array.isArray(c.classes) && c.classes.length) {
+    document.getElementById("classGrid").replaceChildren(...c.classes.map(x => {
+      const card = el("article", "class-card" + POP);
+      card.append(el("span", "class-tag", x.tag), el("h3", "", x.title), el("p", "", x.text), el("span", "class-arrow", "↗"));
+      return card;
+    }));
+  }
+  if (Array.isArray(c.subjects) && c.subjects.length) {
+    document.getElementById("subjectGrid").replaceChildren(...c.subjects.map((x, i) => {
+      const card = el("article", "subject-card" + POP + " " + (x.theme === "science" ? "science-card" : "math-card"));
+      const body = el("div"); body.append(el("span", "subject-label", x.label || `SUBJECT ${String(i + 1).padStart(2, "0")}`), el("h3", "", x.title), el("p", "", x.text));
+      card.append(el("div", "subject-symbol", x.symbol), body, el("span", "subject-decoration", x.decoration));
+      return card;
+    }));
+  }
+  if (c.site) setText("footTag", c.site.tagline);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const notices = (c.notices || []).slice().sort((x, y) => (y.pinned ? 1 : 0) - (x.pinned ? 1 : 0) || String(y.date).localeCompare(String(x.date))).slice(0, 12);
+  fill("noticeList", notices.map(n => {
+    const card = el("article", "info-card" + POP + (n.pinned ? " pinned" : ""));
+    if (n.date) card.append(el("span", "info-meta", (n.pinned ? "📌 " : "") + fmtDate(n.date)));
+    card.append(el("h3", "", n.title));
+    if (n.text) card.append(el("p", "", n.text));
+    const href = safeUrl(n.link); if (href) { const l = el("a", "info-link", "Read more →"); l.href = href; l.rel = "noopener"; card.append(l); }
+    return card;
+  }));
+  fill("courseList", (c.courses || []).map(x => {
+    const card = el("article", "info-card" + POP);
+    card.append(el("h3", "", x.name));
+    if (x.description) card.append(el("p", "", x.description));
+    const meta = [x.duration, x.fee].filter(Boolean).join(" · "); if (meta) card.append(el("span", "info-meta", meta));
+    return card;
+  }));
+  const rows = (id, list, cols) => { const body = document.getElementById(id); if (!body) return; body.replaceChildren(...list.map(r => { const tr = document.createElement("tr"); cols.forEach(k => tr.append(el("td", "", r[k] || ""))); return tr; })); const s = body.closest("section"); if (s) s.hidden = list.length === 0; };
+  rows("feeRows", c.fees || [], ["item", "amount", "note"]);
+  rows("ttRows", c.timetable || [], ["class", "subject", "day", "time", "teacher"]);
+  fill("teacherList", (c.teachers || []).map(x => {
+    const card = el("article", "info-card teacher" + POP);
+    const ph = safeUrl(x.photo); if (ph) { const im = el("img", "teacher-photo"); im.src = ph; im.alt = x.name; im.loading = "lazy"; card.append(im); }
+    card.append(el("h3", "", x.name));
+    const meta = [x.subject, x.qualification, x.experience].filter(Boolean).join(" · "); if (meta) card.append(el("p", "", meta));
+    return card;
+  }));
+  fill("materialList", (c.materials || []).map(x => {
+    const href = safeUrl(x.url); if (!href) return null;
+    const card = el("article", "info-card" + POP);
+    card.append(el("span", "info-meta", [x.class ? "Class " + x.class.replace(/^class\s*/i, "") : "", x.subject, (x.type || "").toUpperCase()].filter(Boolean).join(" · ")), el("h3", "", x.title));
+    const l = el("a", "info-link", x.type === "image" ? "View →" : "Download →"); l.href = href; l.target = "_blank"; l.rel = "noopener"; card.append(l);
+    return card;
+  }).filter(Boolean));
+  void today;
 }
 
 fetch("content.json", { cache: "no-cache" })

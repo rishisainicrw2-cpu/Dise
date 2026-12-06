@@ -5,7 +5,11 @@
     "link": ""
   },
   "hero": {
-    "text": "A focused learning environment for students from Class 1 to 12. Strengthen your fundamentals in Mathematics and Science with DISE Career Institute."
+    "text": "A focused learning environment for students from Class 1 to 12. Strengthen your fundamentals in Mathematics and Science with DISE Career Institute.",
+    "eyebrow": "LEARN WITH CLARITY. GROW WITH CONFIDENCE.",
+    "titleLine1": "Build a stronger",
+    "titleEm": "future",
+    "titleLine2": "through learning."
   },
   "contact": {
     "address": "Karmasthali, Jangir Colony, Mandrela Bypass, Chirawa, Rajasthan",
@@ -186,5 +190,121 @@
     }
   ],
   "resultsPoster": "assets/dise-results-poster.jpg",
-  "gallery": []
+  "gallery": [],
+  "about": {
+    "eyebrow": "ABOUT DISE",
+    "heading": "Learning that makes\nthe difference.",
+    "text": "Every student can make progress with clear concepts, consistent practice and the right guidance. Our aim is to make learning simpler, structured and more meaningful.",
+    "values": [
+      {
+        "title": "Strong fundamentals",
+        "text": "Build a clear understanding of important concepts before moving to advanced topics."
+      },
+      {
+        "title": "Practice with purpose",
+        "text": "Learn through regular exercises, examples and problem-solving practice."
+      },
+      {
+        "title": "Steady progress",
+        "text": "Stay focused on learning goals and keep improving one step at a time."
+      }
+    ]
+  },
+  "classes": [
+    {
+      "tag": "FOUNDATION",
+      "title": "Classes 1–5",
+      "text": "Build confidence in core concepts and everyday learning."
+    },
+    {
+      "tag": "MIDDLE SCHOOL",
+      "title": "Classes 6–8",
+      "text": "Strengthen understanding, curiosity and problem-solving skills."
+    },
+    {
+      "tag": "SECONDARY",
+      "title": "Classes 9–10",
+      "text": "Develop subject clarity and prepare with focused practice."
+    },
+    {
+      "tag": "SENIOR SECONDARY",
+      "title": "Classes 11–12",
+      "text": "Deepen subject knowledge and work towards academic goals."
+    }
+  ],
+  "subjects": [
+    {
+      "label": "SUBJECT 01",
+      "title": "Mathematics",
+      "text": "Build logical thinking, numerical confidence and step-by-step problem-solving skills.",
+      "symbol": "∑",
+      "decoration": "＋ ÷ ×",
+      "theme": "math"
+    },
+    {
+      "label": "SUBJECT 02",
+      "title": "Science",
+      "text": "Understand scientific ideas through clear explanations, concepts and practical examples.",
+      "symbol": "⚛",
+      "decoration": "H₂O",
+      "theme": "science"
+    }
+  ],
+  "site": {
+    "tagline": "Prepare · Practice · Perform — Together Towards Success."
+  },
+  "seo": {
+    "title": "DISE Career Institute, Chirawa | Coaching for Class 1-12 | DTS Exam 2027",
+    "description": "DISE Career Institute, Chirawa. Classes 1–12, Maths and Science coaching, DTS Exam 2027 with 14 board-preparation tests.",
+    "keywords": "DISE, DISE Career Institute, Chirawa coaching, Class 10 Maths Science, DTS Exam 2027, RBSE, CBSE"
+  },
+  "notices": [],
+  "courses": [
+    {
+      "name": "NDA",
+      "description": "",
+      "duration": "",
+      "fee": ""
+    },
+    {
+      "name": "CUET",
+      "description": "",
+      "duration": "",
+      "fee": ""
+    },
+    {
+      "name": "NESJS",
+      "description": "",
+      "duration": "",
+      "fee": ""
+    },
+    {
+      "name": "STSE",
+      "description": "",
+      "duration": "",
+      "fee": ""
+    },
+    {
+      "name": "OLYMPIADS",
+      "description": "",
+      "duration": "",
+      "fee": ""
+    },
+    {
+      "name": "XI - XII Foundation",
+      "description": "",
+      "duration": "",
+      "fee": ""
+    },
+    {
+      "name": "VIII - X Pre Foundation",
+      "description": "",
+      "duration": "",
+      "fee": ""
+    }
+  ],
+  "fees": [],
+  "timetable": [],
+  "teachers": [],
+  "materials": []
 }

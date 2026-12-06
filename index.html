@@ -70,8 +70,8 @@
   <main>
     <section class="hero section-wrap" id="home">
       <div class="hero-copy">
-        <div class="eyebrow"><span></span> LEARN WITH CLARITY. GROW WITH CONFIDENCE.</div>
-        <h1><span class="sr-only">DISE Career Institute, Chirawa: </span>Build a stronger<br><em>future</em> through learning.</h1>
+        <div class="eyebrow" id="heroEyebrow"><span></span> LEARN WITH CLARITY. GROW WITH CONFIDENCE.</div>
+        <h1 id="heroTitle"><span class="sr-only">DISE Career Institute, Chirawa: </span>Build a stronger<br><em>future</em> through learning.</h1>
         <p class="hero-text" id="heroText">A focused learning environment for students from Class 1 to 12. Strengthen your fundamentals in Mathematics and Science with DISE Career Institute.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="#contact">Enquire for admission <span>→</span></a>
@@ -96,8 +96,8 @@
     </section>
 
     <section class="section-wrap section" id="about">
-      <div class="section-heading"><div><div class="eyebrow">ABOUT DISE</div><h2>Learning that makes<br>the difference.</h2></div><p>Every student can make progress with clear concepts, consistent practice and the right guidance. Our aim is to make learning simpler, structured and more meaningful.</p></div>
-      <div class="value-grid">
+      <div class="section-heading"><div><div class="eyebrow" id="aboutEyebrow">ABOUT DISE</div><h2 id="aboutHeading">Learning that makes<br>the difference.</h2></div><p id="aboutText">Every student can make progress with clear concepts, consistent practice and the right guidance. Our aim is to make learning simpler, structured and more meaningful.</p></div>
+      <div class="value-grid" id="valueGrid">
         <article class="value-card"><span class="value-number">01</span><div class="value-icon">◎</div><h3>Strong fundamentals</h3><p>Build a clear understanding of important concepts before moving to advanced topics.</p></article>
         <article class="value-card featured"><span class="value-number">02</span><div class="value-icon">✳</div><h3>Practice with purpose</h3><p>Learn through regular exercises, examples and problem-solving practice.</p></article>
         <article class="value-card"><span class="value-number">03</span><div class="value-icon">↗</div><h3>Steady progress</h3><p>Stay focused on learning goals and keep improving one step at a time.</p></article>
@@ -107,7 +107,7 @@
     <section class="classes-section section" id="classes">
       <div class="section-wrap">
         <div class="section-heading light-heading"><div><div class="eyebrow">OUR CLASSES</div><h2>Support for every<br>stage of learning.</h2></div><p>From early school foundations to senior classes, explore learning support for Classes 1–12.</p></div>
-        <div class="class-grid">
+        <div class="class-grid" id="classGrid">
           <article class="class-card"><span class="class-tag">FOUNDATION</span><h3>Classes 1–5</h3><p>Build confidence in core concepts and everyday learning.</p><span class="class-arrow">↗</span></article>
           <article class="class-card"><span class="class-tag">MIDDLE SCHOOL</span><h3>Classes 6–8</h3><p>Strengthen understanding, curiosity and problem-solving skills.</p><span class="class-arrow">↗</span></article>
           <article class="class-card"><span class="class-tag">SECONDARY</span><h3>Classes 9–10</h3><p>Develop subject clarity and prepare with focused practice.</p><span class="class-arrow">↗</span></article>
@@ -118,7 +118,7 @@
 
     <section class="section-wrap section" id="subjects">
       <div class="section-heading"><div><div class="eyebrow">WHAT WE TEACH</div><h2>Make every concept<br>count.</h2></div><p>Explore our key subject areas. Contact the institute to confirm class-wise batches, syllabus and availability.</p></div>
-      <div class="subject-grid">
+      <div class="subject-grid" id="subjectGrid">
         <article class="subject-card math-card"><div class="subject-symbol">∑</div><div><span class="subject-label">SUBJECT 01</span><h3>Mathematics</h3><p>Build logical thinking, numerical confidence and step-by-step problem-solving skills.</p></div><span class="subject-decoration">＋ ÷ ×</span></article>
         <article class="subject-card science-card"><div class="subject-symbol">⚛</div><div><span class="subject-label">SUBJECT 02</span><h3>Science</h3><p>Understand scientific ideas through clear explanations, concepts and practical examples.</p></div><span class="subject-decoration">H₂O</span></article>
       </div>
@@ -180,6 +180,37 @@
       <div class="gallery-grid" id="gallery" hidden></div>
       <div class="trust-row"><img src="assets/10-years-trust.jpg" alt="10 years of trust"><p><strong>10 Years of Trust</strong><br>DISE Career Institute · Since 2016</p></div>
     </div></section>
+
+    <section class="section-wrap section info-section" id="notices" hidden>
+      <div class="section-heading"><div><div class="eyebrow">NOTICES</div><h2>Latest notices</h2></div></div>
+      <div class="info-grid" id="noticeList"></div>
+    </section>
+
+    <section class="section-wrap section info-section" id="courses" hidden>
+      <div class="section-heading"><div><div class="eyebrow">COURSES</div><h2>Programmes we offer</h2></div></div>
+      <div class="info-grid" id="courseList"></div>
+    </section>
+
+    <section class="section-wrap section info-section" id="fees" hidden>
+      <div class="section-heading"><div><div class="eyebrow">FEES</div><h2>Fee structure</h2></div></div>
+      <div class="table-wrap"><table class="info-table"><thead><tr><th>Item</th><th>Amount</th><th>Note</th></tr></thead><tbody id="feeRows"></tbody></table></div>
+    </section>
+
+    <section class="section-wrap section info-section" id="timetable" hidden>
+      <div class="section-heading"><div><div class="eyebrow">TIMETABLE</div><h2>Class timetable</h2></div></div>
+      <div class="table-wrap"><table class="info-table"><thead><tr><th>Class</th><th>Subject</th><th>Day</th><th>Time</th><th>Teacher</th></tr></thead><tbody id="ttRows"></tbody></table></div>
+    </section>
+
+    <section class="section-wrap section info-section" id="teachers" hidden>
+      <div class="section-heading"><div><div class="eyebrow">OUR TEAM</div><h2>Meet our teachers</h2></div></div>
+      <div class="info-grid" id="teacherList"></div>
+    </section>
+
+    <section class="section-wrap section info-section" id="materials" hidden>
+      <div class="section-heading"><div><div class="eyebrow">STUDY MATERIAL</div><h2>Download study material</h2></div></div>
+      <div class="info-grid" id="materialList"></div>
+    </section>
+
 \n    <section class="quote-band"><div class="section-wrap quote-inner"><span class="quote-mark">“</span><div><p>Small steps every day lead to<br><em>big achievements.</em></p><span>YOUR LEARNING JOURNEY STARTS HERE</span></div><a href="#contact" class="button button-light">Talk to us <span>→</span></a></div></section>
 
     <section class="section-wrap section contact-section" id="contact">
@@ -204,7 +235,7 @@
     </section>
   </main>
 
-  <footer><div class="section-wrap footer-inner"><a class="brand footer-brand" href="#home"><span class="brand-mark">D</span><span><strong>DISE</strong><small>CAREER INSTITUTE</small></span></a><p>Prepare · Practice · Perform — Together Towards Success.</p><a id="footCall" href="tel:+919664161462">9664161462</a><span>© <span id="year"></span> DISE Career Institute · Chirawa, Rajasthan</span></div></footer>
+  <footer><div class="section-wrap footer-inner"><a class="brand footer-brand" href="#home"><span class="brand-mark">D</span><span><strong>DISE</strong><small>CAREER INSTITUTE</small></span></a><p id="footTag">Prepare · Practice · Perform — Together Towards Success.</p><a id="footCall" href="tel:+919664161462">9664161462</a><span>© <span id="year"></span> DISE Career Institute · Chirawa, Rajasthan</span></div></footer>
   <script src="script.js"></script>
 </body>
 </html>
