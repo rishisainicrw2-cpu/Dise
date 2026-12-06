@@ -19,7 +19,7 @@ export const configStatus = () => ({
   githubToken: !!env("GITHUB_TOKEN"),
   aiGatewayKey: !!env("AI_GATEWAY_API_KEY"),
   mediaStorage: env("DISE_STORAGE") === "local" || !!env("BLOB_READ_WRITE_TOKEN"),
-  dataStorage: env("DISE_STORAGE") === "local" || !!env("DATA_BLOB_READ_WRITE_TOKEN"),
+  dataStorage: env("DISE_STORAGE") === "local" || !!env("DATA_BLOB_READ_WRITE_TOKEN") || !!env("BLOB_STORE_ID"),
   telegramBotToken: !!env("TELEGRAM_BOT_TOKEN"),
   telegramAdminId: !!env("TELEGRAM_ADMIN_ID"),
   telegramWebhookSecret: env("TELEGRAM_WEBHOOK_SECRET").length >= 16

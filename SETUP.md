@@ -9,7 +9,7 @@ Dashboard: `/dashboard` (e.g. https://dise.us.mw/dashboard). Telegram webhook: `
 | GITHUB_TOKEN | you | fine-grained token, repo `Dise` only: Contents = Read & write, Commit statuses = Read |
 | AI_GATEWAY_API_KEY | you | Vercel → AI Gateway → API keys |
 | BLOB_READ_WRITE_TOKEN | set (public media store `dise-media`) | |
-| DATA_BLOB_READ_WRITE_TOKEN | you (1 click) | private store `dise-data`: Storage → dise-data → Connect Project → custom prefix `DATA` → env name must be `DATA_BLOB_READ_WRITE_TOKEN` |
+| DATA_BLOB_READ_WRITE_TOKEN or BLOB_STORE_ID | set when `dise-data` is connected to the project | private store for drafts and logs |
 | TELEGRAM_BOT_TOKEN | you | from @BotFather (/newbot) |
 | TELEGRAM_ADMIN_ID | you | your numeric Telegram id (e.g. from @userinfobot) |
 | SESSION_SECRET, TELEGRAM_WEBHOOK_SECRET | set | random, secret |

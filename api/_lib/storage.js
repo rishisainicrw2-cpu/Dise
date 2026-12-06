@@ -13,8 +13,17 @@ const root = () => env("LOCAL_STORAGE_DIR", path.join(os.tmpdir(), "dise-storage
 const lp = (kind, p) => path.join(root(), kind, ...p.split("/").filter(x => x && x !== ".."));
 let blob;
 async function sdk() { return (blob ||= await import("@vercel/blob")); }
+// Private data store: either its own read/write token, or (when connected to the project) the
+// BLOB_STORE_ID + Vercel OIDC route, which needs no token. Public media store always uses its token.
+const dataOpts = () => {
+  const t = env("DATA_BLOB_READ_WRITE_TOKEN");
+  if (t) return { token: t };
+  if (env("BLOB_STORE_ID")) return { storeId: env("BLOB_STORE_ID") };
+  throw new HttpError(503, "Storage is not set up yet (connect the dise-data store to the project).");
+};
 const tok = kind => {
-  const t = kind === "data" ? env("DATA_BLOB_READ_WRITE_TOKEN") : env("BLOB_READ_WRITE_TOKEN");
+  if (kind === "data") throw new Error("use dataOpts");
+  const t = env("BLOB_READ_WRITE_TOKEN");
   if (!t) throw new HttpError(503, `Storage is not set up yet (${kind === "data" ? "DATA_BLOB_READ_WRITE_TOKEN" : "BLOB_READ_WRITE_TOKEN"} missing).`);
   return t;
 };
@@ -22,12 +31,12 @@ const tok = kind => {
 export async function dataPut(pathname, text) {
   if (local()) { const f = lp("data", pathname); await fs.mkdir(path.dirname(f), { recursive: true }); await fs.writeFile(f, text); return; }
   const { put } = await sdk();
-  await put(pathname, text, { access: "private", token: tok("data"), addRandomSuffix: false, allowOverwrite: true, contentType: "application/json" });
+  await put(pathname, text, { access: "private", ...dataOpts(), addRandomSuffix: false, allowOverwrite: true, contentType: "application/json" });
 }
 export async function dataGet(pathname) {
   if (local()) { try { return await fs.readFile(lp("data", pathname), "utf8"); } catch { return null; } }
   const { get } = await sdk();
-  const r = await get(pathname, { access: "private", token: tok("data"), useCache: false });
+  const r = await get(pathname, { access: "private", ...dataOpts(), useCache: false });
   if (!r || r.statusCode !== 200) return null;
   return await new Response(r.stream).text();
 }
@@ -40,7 +49,7 @@ export async function dataList(prefix) {
   const { list } = await sdk();
   const out = []; let cursor;
   do {
-    const r = await list({ prefix, token: tok("data"), limit: 1000, cursor });
+    const r = await list({ prefix, ...dataOpts(), limit: 1000, cursor });
     out.push(...r.blobs.map(b => ({ pathname: b.pathname, uploadedAt: b.uploadedAt, size: b.size })));
     cursor = r.hasMore ? r.cursor : undefined;
   } while (cursor && out.length < 5000);
@@ -49,7 +58,7 @@ export async function dataList(prefix) {
 export async function dataDel(pathname) {
   if (local()) { try { await fs.unlink(lp("data", pathname)); } catch { /* ignore */ } return; }
   const { del } = await sdk();
-  await del(pathname, { token: tok("data") });
+  await del(pathname, dataOpts());
 }
 
 export async function mediaPut(pathname, buffer, contentType) {
