@@ -255,9 +255,31 @@ await test("webhook is connected from the dashboard with the secret token", asyn
   const i = (await A.admin("telegram-info")).json; assert.equal(i.bot, "dise_test_bot"); assert.equal(i.webhookSet, true);
 });
 
+console.log("\nTelegram team (co-admins)");
+await test("owner invites a co-admin with a one-time code; strangers cannot manage admins", async () => {
+  tg.state.sent.length = 0;
+  await tgPost(tgUpdate(++uid, 999, { text: "/invite" })); assert.ok(!/[0-9A-F]{12}/.test(lastSent()?.text || "") , "stranger gets no code");
+  tg.state.sent.length = 0; await tgPost(tgUpdate(++uid, 777, { text: "/invite" }));
+  const code = /\/join ([0-9A-F]{12})/.exec(lastSent().text)[1];
+  tg.state.sent.length = 0; await tgPost(tgUpdate(++uid, 55501, { text: "/join " + "0".repeat(12) })); assert.match(lastSent().text, /not authorized/i);
+  tg.state.sent.length = 0; await tgPost(tgUpdate(++uid, 55501, { text: "/join " + code }));
+  assert.ok(tg.state.sent.some(s => /now an admin/.test(s.text)), "joined"); assert.ok(tg.state.sent.some(s => /joined as an admin/.test(s.text) && String(s.chat_id) === "777" ), "owner notified");
+  tg.state.sent.length = 0; await tgPost(tgUpdate(++uid, 888, { text: "/join " + code })); assert.match(lastSent().text, /not authorized/i);
+});
+await test("co-admin can prepare and publish but cannot manage admins; owner can remove them", async () => {
+  tg.state.sent.length = 0; const writes = gh.state.writes;
+  await tgPost(tgUpdate(++uid, 55501, { text: "/notice Co-admin notice" })); assert.match(lastSent().text, /^Preview/);
+  await tgPost(tgUpdate(++uid, 55501, { text: "/publish" })); assert.equal(gh.state.writes, writes + 1);
+  await tgPost(tgUpdate(++uid, 55501, { text: "/invite" })); assert.match(lastSent().text, /Only the owner/);
+  await tgPost(tgUpdate(++uid, 55501, { text: "/addadmin 123456" })); assert.match(lastSent().text, /Only the owner/);
+  await tgPost(tgUpdate(++uid, 777, { text: "/admins" })); assert.match(lastSent().text, /55501/);
+  await tgPost(tgUpdate(++uid, 777, { text: "/removeadmin 55501" })); assert.match(lastSent().text, /removed/);
+  tg.state.sent.length = 0; await tgPost(tgUpdate(++uid, 55501, { text: "/notice After removal" })); assert.match(lastSent().text, /not authorized/i);
+});
+
 console.log("\nActivity log");
 await test("important actions are recorded", async () => {
-  const acts = new Set((await A.admin("logs")).json.logs.map(l => l.action));
+  const acts = new Set((await A.admin("logs?limit=200")).json.logs.map(l => l.action));
   for (const a of ["login", "login_failed", "draft_created", "published", "draft_cancelled", "file_uploaded", "file_deleted", "unauthorized_telegram", "telegram_webhook_set"]) assert.ok(acts.has(a), "missing " + a);
 });
 await test("dashboard overview reports status", async () => {

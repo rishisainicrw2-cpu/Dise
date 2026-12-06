@@ -39,7 +39,7 @@ const handlers = {
     return out;
   },
 
-  async logs() { return { logs: await readLogs(60) }; },
+  async logs(req, p) { return { logs: await readLogs(Math.min(200, Math.max(1, Number(p?.get("limit")) || 60))) }; },
   async files() { return { files: (await mediaList()).sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt))) }; },
 
   async draft(req, q) { const d = await getDraft(q.get("id")); return { preview: previewOf(d), status: d.status }; },

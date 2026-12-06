@@ -1,7 +1,8 @@
-// Telegram webhook. Only TELEGRAM_ADMIN_ID may control it; every request must carry the webhook secret.
+// Telegram webhook. Only the owner (TELEGRAM_ADMIN_ID) and co-admins invited by the owner may control it; every request must carry the webhook secret.
 import { HttpError, rateLimit, readJson, send, wrap } from "./_lib/http.js";
 import { cfg, env } from "./_lib/env.js";
-import { answerCallback, downloadFile, isAdminId, sendMessage, verifyWebhookSecret } from "./_lib/telegram.js";
+import { answerCallback, downloadFile, sendMessage, verifyWebhookSecret } from "./_lib/telegram.js";
+import { addAdmin, createInvite, isAllowed, isOwner, listAdmins, redeemInvite, removeAdmin } from "./_lib/team.js";
 import { cancelDraft, getDraft, loadCurrent, previewOf, proposeFromInstruction, publishDraft } from "./_lib/flow.js";
 import { deployState, lastCommit } from "./_lib/github.js";
 import { dataGet, dataPut, mediaPut } from "./_lib/storage.js";
@@ -28,6 +29,8 @@ Commands
 /contact [text] – show or change contact details
 /schedule [text] – show or change the timetable
 /upload – how to upload files
+/invite – (owner) get a one-time code to add another admin
+/admins – (owner) list admins; /removeadmin <id> removes one
 /publish – publish the change waiting for approval
 /cancel – discard it
 
@@ -100,13 +103,31 @@ async function handleFile(chat, state, m) {
   await sendMessage(chat, `📎 Received ${f.name}. What should I do with it? For example: "add to gallery" or "class 12 Maths study material".`);
 }
 
-async function handleText(chat, state, text) {
+async function handleText(chat, state, text, from) {
   const [cmdRaw, ...rest] = text.split(/\s+/);
   const cmd = cmdRaw.startsWith("/") ? cmdRaw.toLowerCase().replace(/@\w+$/, "") : null;
   const arg = rest.join(" ").trim();
   switch (cmd) {
     case "/start": case "/help": return sendMessage(chat, HELP);
     case "/status": return showStatus(chat, state);
+    case "/invite": {
+      if (!isOwner(from.id)) return sendMessage(chat, "Only the owner can add admins.");
+      const code = await createInvite();
+      await logActivity({ actor: "telegram", action: "admin_invite_created", summary: "Owner created an admin invite" });
+      return sendMessage(chat, `Invite code (valid 24 hours, works once):\n\n${code}\n\nAsk the person to open this bot and send:\n/join ${code}\n\nThey will be able to prepare and publish website changes. Only share it with someone you trust.`);
+    }
+    case "/admins": {
+      if (!isOwner(from.id)) return sendMessage(chat, "Only the owner can see the admin list.");
+      const a = await listAdmins();
+      return sendMessage(chat, "Owner: you\n" + (a.length ? a.map(x => `• ${x.name} (${x.id})`).join("\n") : "No other admins yet. Send /invite to add one."));
+    }
+    case "/addadmin": case "/removeadmin": {
+      if (!isOwner(from.id)) return sendMessage(chat, "Only the owner can manage admins.");
+      if (!/^\d{5,15}$/.test(arg)) return sendMessage(chat, `Send the person's numeric Telegram ID, e.g. ${cmd} 123456789. Or use /invite so they can join with a code.`);
+      if (cmd === "/addadmin") { await addAdmin(arg); await logActivity({ actor: "telegram", action: "admin_added", summary: `Added admin ${arg}` }); return sendMessage(chat, `✅ ${arg} can now manage the website.`); }
+      const ok = await removeAdmin(arg); await logActivity({ actor: "telegram", action: "admin_removed", summary: `Removed admin ${arg}` });
+      return sendMessage(chat, ok ? `✅ ${arg} was removed.` : "That ID is not in the admin list.");
+    }
     case "/publish": return publish(chat, state);
     case "/cancel": {
       if (!state.draft) return sendMessage(chat, "Nothing to cancel.");
@@ -134,7 +155,17 @@ export default wrap(async (req, res) => {
   const from = (msg || cb)?.from, chat = (msg || cb?.message)?.chat?.id;
   if (!from || !chat) return send(res, 200, { ok: true });
 
-  if (!isAdminId(from.id)) {
+  if (!(await isAllowed(from.id))) {
+    // The only thing a stranger may do: redeem a valid one-time invite code.
+    const m = msg && typeof msg.text === "string" ? /^\/join(?:@\w+)?\s+([A-Za-z0-9]{12})\s*$/.exec(msg.text.trim()) : null;
+    if (m && rateLimit(`tg-join:${from.id}`, 5, 3600e3)) {
+      const rec = await redeemInvite(m[1], from);
+      if (rec) {
+        await logActivity({ actor: `telegram:${from.id}`, action: "admin_joined", summary: `${rec.name} joined as admin` });
+        try { await sendMessage(chat, "✅ You are now an admin. Send /help to see what you can do."); await sendMessage(env("TELEGRAM_ADMIN_ID"), `👤 ${rec.name} (${rec.id}) joined as an admin using your invite.`); } catch { /* ignore */ }
+        return send(res, 200, { ok: true });
+      }
+    }
     await logActivity({ actor: `telegram:${from.id}`, action: "unauthorized_telegram", summary: "Rejected a non-admin Telegram user" });
     if (rateLimit(`tg-deny:${from.id}`, 2, 3600e3)) { try { await sendMessage(chat, "Sorry, you are not authorized to use this bot."); } catch { /* ignore */ } }
     return send(res, 200, { ok: true });
@@ -153,7 +184,7 @@ export default wrap(async (req, res) => {
       if (kind === "p") await publish(chat, state, id);
       else if (kind === "c") { await cancelDraft(id, "telegram"); if (state.draft === id) { state.draft = null; await saveState(state); } await sendMessage(chat, "Cancelled. Nothing was changed on the website."); }
     } else if (msg.photo || msg.document) await handleFile(chat, state, msg);
-    else if (typeof msg.text === "string" && msg.text.trim()) await handleText(chat, state, msg.text.trim().slice(0, 2000));
+    else if (typeof msg.text === "string" && msg.text.trim()) await handleText(chat, state, msg.text.trim().slice(0, 2000), from);
   } catch (e) {
     const text = e instanceof HttpError ? e.message : "Something went wrong. Please try again.";
     if (!(e instanceof HttpError)) console.error("telegram error:", e.message);
