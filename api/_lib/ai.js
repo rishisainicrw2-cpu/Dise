@@ -42,6 +42,8 @@ async function callModel(messages) {
     throw new HttpError(504, e.name === "AbortError" ? "The AI took too long. Please try again." : "Could not reach the AI service.");
   } finally { clearTimeout(timer); }
   if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    if (/credit card|add-credit-card/i.test(detail)) throw new HttpError(502, "Vercel AI Gateway needs a credit card on file to give you its free AI credit. Add one at vercel.com → AI Gateway, then try again.");
     if (res.status === 401 || res.status === 403) throw new HttpError(502, "The AI key was rejected. Check AI_GATEWAY_API_KEY.");
     if (res.status === 402 || res.status === 429) throw new HttpError(502, "The AI service is busy or out of credits. Try again shortly.");
     throw new HttpError(502, `The AI service returned an error (${res.status}).`);
