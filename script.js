@@ -229,7 +229,7 @@ function renderSections(c) {
     const href = safeUrl(x.url); if (!href) return null;
     const card = el("article", "info-card" + POP);
     card.append(el("span", "info-meta", [x.class ? "Class " + x.class.replace(/^class\s*/i, "") : "", x.subject, (x.type || "").toUpperCase()].filter(Boolean).join(" · ")), el("h3", "", x.title));
-    const l = el("a", "info-link", x.type === "image" ? "View →" : "Download →"); l.href = href; l.target = "_blank"; l.rel = "noopener"; card.append(l);
+    const l = el("a", "info-link", x.type === "image" ? "View →" : x.type === "link" ? "Open →" : "Download →"); l.href = href; l.target = "_blank"; l.rel = "noopener"; card.append(l);
     return card;
   }).filter(Boolean));
   void today;

@@ -306,5 +306,20 @@
   "fees": [],
   "timetable": [],
   "teachers": [],
-  "materials": []
+  "materials": [
+    {
+      "title": "CBSE previous year question papers (official CBSE Academic site)",
+      "class": "10 & 12",
+      "subject": "Maths, Science",
+      "url": "https://www.cbseacademic.nic.in/",
+      "type": "link"
+    },
+    {
+      "title": "RBSE previous year question papers (official Rajasthan Board site)",
+      "class": "10 & 12",
+      "subject": "Maths, Science",
+      "url": "https://rajeduboard.rajasthan.gov.in/",
+      "type": "link"
+    }
+  ]
 }
