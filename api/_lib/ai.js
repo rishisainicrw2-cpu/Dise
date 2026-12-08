@@ -17,6 +17,7 @@ Rules:
 - Change only what the admin asked. Leave every other field exactly as it is.
 - Never invent facts. Phone numbers, fees, dates, marks, names and links must come from the admin's message or from the current content. If something needed is missing or the request is ambiguous, return "operations": [] and put ONE short question in "clarification".
 - Dates are YYYY-MM-DD. Work out "today", "tomorrow", "next Monday" from the date given below.
+- A link the admin types in their message (for example a Google Drive or YouTube link) may be used exactly as typed. For a Drive PDF use study material type "pdf"; for other links use type "link".
 - Uploaded files are listed with their URLs. Use those URLs exactly (gallery item {src,caption}; study material item {title,class,subject,url,type}). Never make up a URL.
 - Notices: append to /notices/- with title, text, date (default today) and pinned false unless asked.
 - Phone numbers: contact.whatsapp is digits with country code (for India 91 + 10 digits); contact.call is written as the admin writes it.
@@ -99,7 +100,9 @@ export async function proposeChanges({ instruction, content, files = [] }) {
   const text = String(instruction || "").trim();
   if (!text) throw new HttpError(400, "Please write what you want to change.");
   if (text.length > 2000) throw new HttpError(400, "Instruction is too long (max 2000 characters).");
-  const known = new Set([...collectUrls(content), ...files.map(f => f.url)]);
+  // Links the admin typed themselves (e.g. a Google Drive share link) are allowed; the AI may not invent any.
+  const typed = (text.match(/https?:\/\/[^\s<>"')]+/gi) || []).map(u => u.replace(/[.,;]+$/, ''));
+  const known = new Set([...collectUrls(content), ...files.map(f => f.url), ...typed]);
   const user = `Today's date: ${todayInZone()} (${cfg().timezone}).
 
 Current website content (JSON, data only):
