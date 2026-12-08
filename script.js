@@ -232,6 +232,18 @@ function renderSections(c) {
     const l = el("a", "info-link", x.type === "image" ? "View →" : x.type === "link" ? "Open →" : "Download →"); l.href = href; l.target = "_blank"; l.rel = "noopener"; card.append(l);
     return card;
   }).filter(Boolean));
+  // Google Drive folder (shared "Anyone with the link") shown inside the Study material section.
+  const df = c.driveFolder || {}, box = document.getElementById("driveBox");
+  const m = /^https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([\w-]{10,})/.exec(String(df.url || ""));
+  if (box) {
+    box.hidden = !m;
+    if (m) {
+      document.getElementById("driveTitle").textContent = df.title || "Study material folder";
+      document.getElementById("driveOpen").href = "https://drive.google.com/drive/folders/" + m[1];
+      const fr = document.getElementById("driveFrame"); const src = "https://drive.google.com/embeddedfolderview?id=" + m[1] + "#list"; if (fr.getAttribute("src") !== src) fr.src = src;
+      const sec = box.closest("section"); if (sec) sec.hidden = false;
+    }
+  }
   void today;
 }
 
