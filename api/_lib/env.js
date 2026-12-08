@@ -4,9 +4,9 @@ export const env = (k, d = "") => (process.env[k] === undefined || process.env[k
 // AI providers, tried in this order (a provider is used only if its key is set).
 // Gemini and Groq both offer free API keys and an OpenAI-compatible endpoint.
 export const aiProviders = () => [
-  { name: "Google Gemini", keyVar: "GEMINI_API_KEY", url: env("GEMINI_API_URL", "https://generativelanguage.googleapis.com/v1beta/openai"), model: env("GEMINI_MODEL", "gemini-2.5-flash") },
-  { name: "Groq", keyVar: "GROQ_API_KEY", url: env("GROQ_API_URL", "https://api.groq.com/openai/v1"), model: env("GROQ_MODEL", "llama-3.3-70b-versatile") },
-  { name: "Vercel AI Gateway", keyVar: "AI_GATEWAY_API_KEY", url: env("AI_GATEWAY_URL", "https://ai-gateway.vercel.sh/v1"), model: env("AI_MODEL", "anthropic/claude-sonnet-5") }
+  { name: "Google Gemini", keyVar: "GEMINI_API_KEY", url: env("GEMINI_API_URL", "https://generativelanguage.googleapis.com/v1beta/openai"), models: [env("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash"].filter(Boolean) },
+  { name: "Groq", keyVar: "GROQ_API_KEY", url: env("GROQ_API_URL", "https://api.groq.com/openai/v1"), models: [env("GROQ_MODEL"), "llama-3.3-70b-versatile", "openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.1-8b-instant"].filter(Boolean) },
+  { name: "Vercel AI Gateway", keyVar: "AI_GATEWAY_API_KEY", url: env("AI_GATEWAY_URL", "https://ai-gateway.vercel.sh/v1"), models: [env("AI_MODEL", "anthropic/claude-sonnet-5")] }
 ].map(p => ({ ...p, key: env(p.keyVar) })).filter(p => p.key);
 
 export const cfg = () => ({
