@@ -120,6 +120,11 @@ await test("stale preview is refused when the site changed meanwhile", async () 
 await test("unclear requests get a question instead of a change", async () => {
   const r = await A.ask("hello there"); assert.equal(r.status, 200); assert.ok(r.json.clarification); assert.ok(!r.json.preview);
 });
+await test("AI falls back to the next provider when the first one fails (Gemini key rejected → next works)", async () => {
+  process.env.GEMINI_API_KEY = "wrong-key"; process.env.GEMINI_API_URL = ai.url;
+  try { const r = await A.ask("Add a notice: failover works"); assert.equal(r.status, 200); assert.ok(r.json.preview); }
+  finally { delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_API_URL; }
+});
 await test("unsafe or invented AI output is rejected (links, unknown fields, garbage)", async () => {
   for (const t of ["invent a gallery photo", "script link please", "unknown field please"]) { const r = await A.ask(t); assert.equal(r.status, 422, t); }
   ai.state.mode = "garbage"; assert.equal((await A.ask("Add a notice: x")).status, 422);

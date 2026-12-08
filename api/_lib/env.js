@@ -1,6 +1,14 @@
 // All configuration comes from environment variables. Secrets are never sent to the browser.
 export const env = (k, d = "") => (process.env[k] === undefined || process.env[k] === "" ? d : process.env[k]);
 
+// AI providers, tried in this order (a provider is used only if its key is set).
+// Gemini and Groq both offer free API keys and an OpenAI-compatible endpoint.
+export const aiProviders = () => [
+  { name: "Google Gemini", keyVar: "GEMINI_API_KEY", url: env("GEMINI_API_URL", "https://generativelanguage.googleapis.com/v1beta/openai"), model: env("GEMINI_MODEL", "gemini-2.5-flash") },
+  { name: "Groq", keyVar: "GROQ_API_KEY", url: env("GROQ_API_URL", "https://api.groq.com/openai/v1"), model: env("GROQ_MODEL", "llama-3.3-70b-versatile") },
+  { name: "Vercel AI Gateway", keyVar: "AI_GATEWAY_API_KEY", url: env("AI_GATEWAY_URL", "https://ai-gateway.vercel.sh/v1"), model: env("AI_MODEL", "anthropic/claude-sonnet-5") }
+].map(p => ({ ...p, key: env(p.keyVar) })).filter(p => p.key);
+
 export const cfg = () => ({
   repo: env("GITHUB_REPO", "rishisainicrw2-cpu/Dise"),
   branch: env("GITHUB_BRANCH", "main"),
@@ -17,7 +25,7 @@ export const configStatus = () => ({
   adminPassword: !!env("ADMIN_PASSWORD"),
   sessionSecret: env("SESSION_SECRET").length >= 32,
   githubToken: !!env("GITHUB_TOKEN"),
-  aiGatewayKey: !!env("AI_GATEWAY_API_KEY"),
+  aiGatewayKey: aiProviders().length > 0,
   mediaStorage: env("DISE_STORAGE") === "local" || !!env("BLOB_READ_WRITE_TOKEN"),
   dataStorage: env("DISE_STORAGE") === "local" || !!env("DATA_BLOB_READ_WRITE_TOKEN") || !!env("BLOB_STORE_ID"),
   telegramBotToken: !!env("TELEGRAM_BOT_TOKEN"),

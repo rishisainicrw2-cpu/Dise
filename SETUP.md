@@ -7,7 +7,7 @@ Dashboard: `/dashboard` (e.g. https://dise.us.mw/dashboard). Telegram webhook: `
 |---|---|---|
 | ADMIN_PASSWORD | you | dashboard login (long, unique) |
 | GITHUB_TOKEN | you | fine-grained token, repo `Dise` only: Contents = Read & write, Commit statuses = Read |
-| AI_GATEWAY_API_KEY | you | Vercel → AI Gateway → API keys |
+| GEMINI_API_KEY and/or GROQ_API_KEY | you | free AI keys (aistudio.google.com/apikey, console.groq.com/keys). Tried in order Gemini → Groq → Vercel AI Gateway (AI_GATEWAY_API_KEY, needs a card) |
 | BLOB_READ_WRITE_TOKEN | set (public media store `dise-media`) | |
 | DATA_BLOB_READ_WRITE_TOKEN or BLOB_STORE_ID | set when `dise-data` is connected to the project | private store for drafts and logs |
 | TELEGRAM_BOT_TOKEN | you | from @BotFather (/newbot) |

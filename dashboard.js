@@ -242,7 +242,7 @@ async function fileManager() {
 }
 
 // ---------- overview ----------
-const CFG_NAMES = { adminPassword: "ADMIN_PASSWORD", sessionSecret: "SESSION_SECRET", githubToken: "GITHUB_TOKEN", aiGatewayKey: "AI_GATEWAY_API_KEY", mediaStorage: "BLOB_READ_WRITE_TOKEN (media store)", dataStorage: "DATA_BLOB_READ_WRITE_TOKEN (data store)", telegramBotToken: "TELEGRAM_BOT_TOKEN", telegramAdminId: "TELEGRAM_ADMIN_ID", telegramWebhookSecret: "TELEGRAM_WEBHOOK_SECRET" };
+const CFG_NAMES = { adminPassword: "ADMIN_PASSWORD", sessionSecret: "SESSION_SECRET", githubToken: "GITHUB_TOKEN", aiGatewayKey: "GEMINI_API_KEY or GROQ_API_KEY (free AI key)", mediaStorage: "BLOB_READ_WRITE_TOKEN (media store)", dataStorage: "DATA_BLOB_READ_WRITE_TOKEN (data store)", telegramBotToken: "TELEGRAM_BOT_TOKEN", telegramAdminId: "TELEGRAM_ADMIN_ID", telegramWebhookSecret: "TELEGRAM_WEBHOOK_SECRET" };
 async function pgOverview() {
   const s = await api("status");
   $("viewSite").href = s.site;
