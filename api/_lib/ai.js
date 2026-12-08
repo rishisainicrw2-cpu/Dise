@@ -56,11 +56,13 @@ async function callProvider(p, messages) {
 async function callModel(messages) {
   const providers = aiProviders();
   if (!providers.length) throw new HttpError(503, "AI is not configured. Add GEMINI_API_KEY or GROQ_API_KEY (free) in the Vercel environment variables.");
-  let last;
+  const errors = [];
   for (const p of providers) {
-    try { return await callProvider(p, messages); } catch (e) { last = e; console.error("AI provider failed:", p.name, e.message); }
+    try { return await callProvider(p, messages); } catch (e) { errors.push(e); console.error("AI provider failed:", p.name, e.message); }
   }
-  throw last;
+  // Report every provider's problem, not just the last one tried.
+  if (errors.length === 1) throw errors[0];
+  throw new HttpError(502, "No AI provider could answer:\n" + errors.map(e => "• " + e.message).join("\n"));
 }
 
 export function parseModelJson(text) {
