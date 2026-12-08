@@ -258,7 +258,14 @@
     "description": "DISE Career Institute, Chirawa. Classes 1–12, Maths and Science coaching, DTS Exam 2027 with 14 board-preparation tests.",
     "keywords": "DISE, DISE Career Institute, Chirawa coaching, Class 10 Maths Science, DTS Exam 2027, RBSE, CBSE"
   },
-  "notices": [],
+  "notices": [
+    {
+      "title": "Institute open as usual",
+      "text": "",
+      "date": "2026-12-08",
+      "pinned": false
+    }
+  ],
   "courses": [
     {
       "name": "NDA",
