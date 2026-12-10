@@ -239,8 +239,7 @@ function renderSections(c) {
     box.hidden = !m;
     if (m) {
       document.getElementById("driveTitle").textContent = df.title || "Study material folder";
-      document.getElementById("driveOpen").href = "https://drive.google.com/drive/folders/" + m[1];
-      const fr = document.getElementById("driveFrame"); const src = "https://drive.google.com/embeddedfolderview?id=" + m[1] + "#list"; if (fr.getAttribute("src") !== src) fr.src = src;
+      const fr = document.getElementById("driveFrame"); const src = "https://drive.google.com/embeddedfolderview?id=" + m[1] + "#grid"; if (fr.getAttribute("src") !== src) fr.src = src;
       const sec = box.closest("section"); if (sec) sec.hidden = false;
     }
   }
