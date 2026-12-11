@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { cfg, env } from "./env.js";
+import { cfg, env, ownerId } from "./env.js";
 import { HttpError } from "./http.js";
 
 export async function tg(method, body = {}) {
@@ -37,4 +37,4 @@ export function verifyWebhookSecret(req) {
   const a = crypto.createHash("sha256").update(got).digest(), b = crypto.createHash("sha256").update(want).digest();
   return crypto.timingSafeEqual(a, b);
 }
-export const isAdminId = id => !!env("TELEGRAM_ADMIN_ID") && String(id) === String(env("TELEGRAM_ADMIN_ID"));
+export const isAdminId = id => !!ownerId() && String(id) === String(ownerId());

@@ -89,3 +89,27 @@ export async function startTelegram(token = "123:TESTTOKEN") {
   const port = await listen(srv);
   return { url: `http://127.0.0.1:${port}`, state, close: () => srv.close() };
 }
+
+// Stand-in for the Google Apps Script Web App (same JSON contract, and the same POST → 302 → result redirect).
+export async function startDrive(secret = "drive-secret-0123456789") {
+  const state = { files: [], mode: "ok", calls: 0, results: {}, cache: {} };
+  let n = 0;
+  const srv = http.createServer(async (req, res) => {
+    const u = new URL(req.url, "http://x");
+    if (req.method === "GET" && u.pathname.startsWith("/r/")) { const r = state.results[u.pathname.slice(3)]; res.setHeader("content-type", r.html ? "text/html" : "application/json"); return res.end(r.html || JSON.stringify(r.body)); }
+    if (req.method !== "POST") return res.end("DISE upload endpoint");
+    state.calls++;
+    const raw = []; for await (const c of req) raw.push(c); let b; try { b = JSON.parse(Buffer.concat(raw).toString()); } catch { b = {}; }
+    const answer = body => { const id = String(++n); state.results[id] = { body }; res.statusCode = 302; res.setHeader("location", `/r/${id}`); res.end(); };
+    if (state.mode === "html") { const id = String(++n); state.results[id] = { html: "<html>Sign in</html>" }; res.statusCode = 302; res.setHeader("location", `/r/${id}`); return res.end(); }
+    if (b.secret !== secret) return answer({ ok: false, error: "unauthorized" });
+    if (state.mode === "fail") return answer({ ok: false, error: "upload failed" });
+    if (state.cache[b.requestId]) return answer({ ...state.cache[b.requestId], duplicate: true });
+    const data = Buffer.from(b.data, "base64"), id = "drv" + n;
+    const f = { id, name: b.name, mime: b.mimeType, size: data.length, subfolder: b.subfolder, uploader: b.uploader, data };
+    state.files.push(f); state.cache[b.requestId] = { ok: true, id, name: b.name, size: data.length };
+    answer({ ok: true, id, name: b.name, size: data.length });
+  });
+  const port = await listen(srv);
+  return { url: `http://127.0.0.1:${port}/exec`, state, secret, close: () => srv.close() };
+}

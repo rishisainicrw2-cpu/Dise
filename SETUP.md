@@ -21,3 +21,6 @@ Redeploy after adding variables, log in, open **Telegram Bot Settings** and pres
 Write a request in the AI Assistant (or Telegram) → read the preview → Publish. Every publish is a Git commit (history = backups).
 Limits: web uploads ≤ 4.4 MB (Vercel body limit); send bigger PDFs (≤ 15 MB) via Telegram. Rate limiting is per server instance (best effort).
 Tests: `npm test` (API, mocked GitHub/AI/Telegram) and `node tests/ui.mjs` (browser, phone + desktop).
+
+## Telegram → Google Drive uploads
+See **DRIVE_UPLOAD.md** (Apps Script, authorization, `GOOGLE_SCRIPT_URL`, `GOOGLE_SCRIPT_SECRET`, approvals).

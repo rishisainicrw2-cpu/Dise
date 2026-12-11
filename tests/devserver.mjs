@@ -4,17 +4,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
-import { startGitHub, startAI, startTelegram } from "./mocks.mjs";
+import { startGitHub, startAI, startTelegram, startDrive } from "./mocks.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".txt": "text/plain", ".xml": "application/xml" };
 
 export async function startApp() {
-  const gh = await startGitHub(ROOT), ai = await startAI(), tg = await startTelegram();
+  const gh = await startGitHub(ROOT), ai = await startAI(), tg = await startTelegram(), drive = await startDrive();
   Object.assign(process.env, {
     ADMIN_PASSWORD: "correct horse battery", SESSION_SECRET: "s".repeat(48), GITHUB_TOKEN: "ghp_test", GITHUB_REPO: "owner/repo", GITHUB_BRANCH: "main",
     GITHUB_API_URL: gh.url, AI_GATEWAY_API_KEY: "ai_test", AI_GATEWAY_URL: ai.url, TELEGRAM_BOT_TOKEN: "123:TESTTOKEN", TELEGRAM_API_URL: tg.url,
-    TELEGRAM_ADMIN_ID: "777", TELEGRAM_WEBHOOK_SECRET: "w".repeat(32), SITE_URL: "https://dise.example", DISE_STORAGE: "local",
+    TELEGRAM_ADMIN_ID: "777", TELEGRAM_WEBHOOK_SECRET: "w".repeat(32), SITE_URL: "https://dise.example", GOOGLE_SCRIPT_URL: drive.url, GOOGLE_SCRIPT_SECRET: drive.secret, DISE_STORAGE: "local",
     LOCAL_STORAGE_DIR: fs.mkdtempSync(path.join(os.tmpdir(), "dise-test-"))
   });
   delete process.env.BLOB_READ_WRITE_TOKEN; delete process.env.DATA_BLOB_READ_WRITE_TOKEN;
@@ -36,7 +36,7 @@ export async function startApp() {
   });
   await new Promise(r => srv.listen(0, "127.0.0.1", r));
   const url = `http://127.0.0.1:${srv.address().port}`;
-  return { url, gh, ai, tg, close: () => { srv.close(); gh.close(); ai.close(); tg.close(); } };
+  return { url, gh, ai, tg, drive, close: () => { srv.close(); gh.close(); ai.close(); tg.close(); drive.close(); } };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) { const a = await startApp(); console.log("DEV SERVER", a.url, "password: correct horse battery"); }

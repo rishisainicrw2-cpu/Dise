@@ -9,6 +9,9 @@ export const aiProviders = () => [
   { name: "Vercel AI Gateway", keyVar: "AI_GATEWAY_API_KEY", url: env("AI_GATEWAY_URL", "https://ai-gateway.vercel.sh/v1"), models: [env("AI_MODEL", "anthropic/claude-sonnet-5")] }
 ].map(p => ({ ...p, key: env(p.keyVar) })).filter(p => p.key);
 
+// The owner's Telegram ID. ADMIN_TELEGRAM_ID is accepted as an alias of TELEGRAM_ADMIN_ID.
+export const ownerId = () => env("TELEGRAM_ADMIN_ID") || env("ADMIN_TELEGRAM_ID");
+
 export const cfg = () => ({
   repo: env("GITHUB_REPO", "rishisainicrw2-cpu/Dise"),
   branch: env("GITHUB_BRANCH", "main"),
@@ -29,7 +32,9 @@ export const configStatus = () => ({
   mediaStorage: env("DISE_STORAGE") === "local" || !!env("BLOB_READ_WRITE_TOKEN"),
   dataStorage: env("DISE_STORAGE") === "local" || !!env("DATA_BLOB_READ_WRITE_TOKEN") || !!env("BLOB_STORE_ID"),
   telegramBotToken: !!env("TELEGRAM_BOT_TOKEN"),
-  telegramAdminId: !!env("TELEGRAM_ADMIN_ID"),
+  telegramAdminId: !!ownerId(),
+  driveScriptUrl: !!env("GOOGLE_SCRIPT_URL"),
+  driveScriptSecret: env("GOOGLE_SCRIPT_SECRET").length >= 16,
   telegramWebhookSecret: env("TELEGRAM_WEBHOOK_SECRET").length >= 16
 });
 
