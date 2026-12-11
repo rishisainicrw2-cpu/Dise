@@ -259,6 +259,7 @@ await test("unsupported Telegram file types are refused", async () => {
 console.log("\nTelegram → Google Drive");
 const pdfBytes = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(300, 65)]);
 const toChat = id => tg.state.sent.filter(s => String(s.chat_id) === String(id));
+const tap = async (id, code) => { const kb = [...tg.state.sent].reverse().find(x => String(x.chat_id) === String(id) && x.reply_markup); const b = kb.reply_markup.inline_keyboard.flat().find(x => x.callback_data.endsWith(":" + code)); return tgPost({ update_id: ++uid, callback_query: { id: "f" + uid, from: { id }, message: { chat: { id }, message_id: 1 }, data: b.callback_data } }); };
 const send1 = (from, extra) => tgPost(tgUpdate(++uid, from, extra));
 await test("unapproved user cannot upload; owner is told once with the user's ID; nothing reaches Drive", async () => {
   tg.state.sent.length = 0; tg.state.files["d/a.pdf"] = pdfBytes; const calls = drive.state.calls;
@@ -281,8 +282,11 @@ await test("owner approves a user; the user is notified and gets the restricted 
 await test("approved user: PDF is saved to Drive with its original name; link is not shown to them", async () => {
   tg.state.sent.length = 0;
   await send1(42420, { document: { file_id: "d/a.pdf", file_unique_id: "U1", file_name: "Maths Notes (Ch 3).pdf", mime_type: "application/pdf", file_size: pdfBytes.length } });
-  const f = drive.state.files.at(-1); assert.equal(f.name, "Maths Notes (Ch 3).pdf"); assert.equal(f.mime, "application/pdf"); assert.deepEqual(f.data, pdfBytes); assert.equal(f.uploader, "42420");
-  assert.match(lastSent().text, /Saved to DISE Drive: Maths Notes/); assert.ok(!/drive\.google\.com/.test(lastSent().text));
+  assert.match(lastSent().text, /Where should I save/); assert.deepEqual(lastSent().reply_markup.inline_keyboard[0].map(b => b.text), ["Class 8th", "Class 10th", "Class 12th"]);
+  const before = drive.state.files.length; assert.equal(drive.state.files.length, before);
+  await tap(42420, "12");
+  const f = drive.state.files.at(-1); assert.equal(f.subfolder, "Class 12th"); assert.equal(f.name, "Maths Notes (Ch 3).pdf"); assert.equal(f.mime, "application/pdf"); assert.deepEqual(f.data, pdfBytes); assert.equal(f.uploader, "42420");
+  assert.match(lastSent().text, /Saved to DISE Drive › Class 12th: Maths Notes/); assert.ok(!/drive\.google\.com/.test(lastSent().text));
 });
 await test("duplicate uploads are not saved twice", async () => {
   const n = drive.state.files.length; tg.state.sent.length = 0;
@@ -293,10 +297,19 @@ await test("photo, video, audio, voice and other files are supported; class fold
   tg.state.files["p/ph.jpg"] = Buffer.alloc(500, 1); tg.state.files["v/clip.mp4"] = Buffer.alloc(900, 2); tg.state.files["a/s.mp3"] = Buffer.alloc(300, 3); tg.state.files["a/v.ogg"] = Buffer.alloc(100, 4); tg.state.files["d/n.zip"] = Buffer.alloc(100, 5);
   await send1(42420, { photo: [{ file_id: "p/small.jpg", file_unique_id: "PH0" }, { file_id: "p/ph.jpg", file_unique_id: "PH1" }], caption: "class 10 chapter" });
   assert.equal(drive.state.files.at(-1).subfolder, "Class 10th"); assert.match(drive.state.files.at(-1).name, /^photo-PH1\.jpg$/); assert.equal(drive.state.files.at(-1).mime, "image/jpeg");
-  await send1(42420, { video: { file_id: "v/clip.mp4", file_unique_id: "V1", file_name: "Lecture 1.mp4", mime_type: "video/mp4" } }); assert.equal(drive.state.files.at(-1).name, "Lecture 1.mp4");
-  await send1(42420, { audio: { file_id: "a/s.mp3", file_unique_id: "A1", file_name: "song.mp3" } }); assert.equal(drive.state.files.at(-1).mime, "audio/mpeg");
-  await send1(42420, { voice: { file_id: "a/v.ogg", file_unique_id: "VO1" } }); assert.match(drive.state.files.at(-1).name, /^voice-VO1\.ogg$/);
-  await send1(42420, { document: { file_id: "d/n.zip", file_unique_id: "Z1", file_name: "../../etc/pass:wd*.zip" } }); assert.ok(!/[\/:*]/.test(drive.state.files.at(-1).name), drive.state.files.at(-1).name);
+  await send1(42420, { video: { file_id: "v/clip.mp4", file_unique_id: "V1", file_name: "Lecture 1.mp4", mime_type: "video/mp4" } }); await tap(42420, "8"); assert.equal(drive.state.files.at(-1).subfolder, "Class 8th"); assert.equal(drive.state.files.at(-1).name, "Lecture 1.mp4");
+  await send1(42420, { audio: { file_id: "a/s.mp3", file_unique_id: "A1", file_name: "song.mp3" } }); await tap(42420, "0"); assert.equal(drive.state.files.at(-1).subfolder, ""); assert.equal(drive.state.files.at(-1).mime, "audio/mpeg");
+  await send1(42420, { voice: { file_id: "a/v.ogg", file_unique_id: "VO1" } }); await tap(42420, "10"); assert.match(drive.state.files.at(-1).name, /^voice-VO1\.ogg$/);
+  await send1(42420, { document: { file_id: "d/n.zip", file_unique_id: "Z1", file_name: "../../etc/pass:wd*.zip" } }); await tap(42420, "10"); assert.ok(!/[\/:*]/.test(drive.state.files.at(-1).name), drive.state.files.at(-1).name);
+});
+await test("folder buttons: only the sender can use them, once only; Cancel saves nothing", async () => {
+  tg.state.files["d/b.pdf"] = pdfBytes; await send1(42420, { document: { file_id: "d/b.pdf", file_unique_id: "B1", file_name: "b.pdf" } });
+  const data = lastSent().reply_markup.inline_keyboard[0][0].callback_data, n = drive.state.files.length;
+  await tgPost({ update_id: ++uid, callback_query: { id: "z1", from: { id: 777 }, message: { chat: { id: 777 } }, data } }); assert.equal(drive.state.files.length, n);
+  await tgPost({ update_id: ++uid, callback_query: { id: "z2", from: { id: 42420 }, message: { chat: { id: 42420 } }, data: "d:ffffffffff:8" } }); assert.equal(drive.state.files.length, n);
+  await tap(42420, "x"); assert.equal(drive.state.files.length, n); assert.match(lastSent().text, /Cancelled/);
+  await tgPost({ update_id: ++uid, callback_query: { id: "z3", from: { id: 42420 }, message: { chat: { id: 42420 } }, data } }); assert.equal(drive.state.files.length, n);
+  await send1(42420, { document: { file_id: "d/b.pdf", file_unique_id: "B1", file_name: "b.pdf" } }); await tap(42420, "10"); assert.equal(drive.state.files.length, n + 1);
 });
 await test("programs/scripts and oversize files are refused before anything is downloaded", async () => {
   const n = drive.state.files.length; tg.state.sent.length = 0;
@@ -312,11 +325,11 @@ await test("approved user text never reaches the website editor, AI or admin com
 });
 await test("Drive errors are reported honestly (bad secret, HTML reply, failure) and nothing is recorded as uploaded", async () => {
   tg.state.files["d/e.pdf"] = pdfBytes; const n = drive.state.files.length;
-  drive.state.mode = "fail"; tg.state.sent.length = 0; await send1(42420, { document: { file_id: "d/e.pdf", file_unique_id: "E1", file_name: "e.pdf" } }); assert.match(lastSent().text, /Upload failed/);
-  drive.state.mode = "html"; await send1(42420, { document: { file_id: "d/e.pdf", file_unique_id: "E1", file_name: "e.pdf" } }); assert.match(lastSent().text, /unexpected reply/);
-  drive.state.mode = "ok"; const old = process.env.GOOGLE_SCRIPT_SECRET; process.env.GOOGLE_SCRIPT_SECRET = "wrong-secret-0123456789"; await send1(42420, { document: { file_id: "d/e.pdf", file_unique_id: "E1", file_name: "e.pdf" } }); assert.match(lastSent().text, /rejected the secret/); assert.ok(!tg.state.sent.some(s => s.text.includes("wrong-secret")));
+  drive.state.mode = "fail"; tg.state.sent.length = 0; await send1(42420, { document: { file_id: "d/e.pdf", file_unique_id: "E1", file_name: "e.pdf" } }); await tap(42420, "10"); assert.match(lastSent().text, /Upload failed/);
+  drive.state.mode = "html"; await send1(42420, { document: { file_id: "d/e.pdf", file_unique_id: "E1", file_name: "e.pdf" } }); await tap(42420, "10"); assert.match(lastSent().text, /unexpected reply/);
+  drive.state.mode = "ok"; const old = process.env.GOOGLE_SCRIPT_SECRET; process.env.GOOGLE_SCRIPT_SECRET = "wrong-secret-0123456789"; await send1(42420, { document: { file_id: "d/e.pdf", file_unique_id: "E1", file_name: "e.pdf" } }); await tap(42420, "10"); assert.match(lastSent().text, /rejected the secret/); assert.ok(!tg.state.sent.some(s => s.text.includes("wrong-secret")));
   process.env.GOOGLE_SCRIPT_SECRET = old; assert.equal(drive.state.files.length, n);
-  await send1(42420, { document: { file_id: "d/e.pdf", file_unique_id: "E1", file_name: "e.pdf" } }); assert.match(lastSent().text, /Saved to DISE Drive/);
+  await send1(42420, { document: { file_id: "d/e.pdf", file_unique_id: "E1", file_name: "e.pdf" } }); await tap(42420, "10"); assert.match(lastSent().text, /Saved to DISE Drive/);
 });
 await test("owner: /users and /stats; owner in Drive mode gets the link; website upload flow still works", async () => {
   tg.state.sent.length = 0; await send1(777, { text: "/users" }); assert.match(lastSent().text, /Approved to upload \(1\)/); assert.match(lastSent().text, /42420/); assert.match(lastSent().text, /Waiting for approval/);
@@ -324,7 +337,7 @@ await test("owner: /users and /stats; owner in Drive mode gets the link; website
   tg.state.files["d/o.pdf"] = pdfBytes; const n = drive.state.files.length, mats = gh.state.current().materials.length;
   await send1(777, { document: { file_id: "d/o.pdf", file_unique_id: "O0", file_name: "owner-site.pdf" } }); assert.equal(drive.state.files.length, n); assert.match(lastSent().text, /Received owner-site/);
   await send1(777, { text: "/upload" }); assert.match(lastSent().text, /Drive upload mode is ON/);
-  await send1(777, { document: { file_id: "d/o.pdf", file_unique_id: "O1", file_name: "owner-drive.pdf" } }); assert.equal(drive.state.files.length, n + 1); assert.match(lastSent().text, /drive\.google\.com\/file\/d\/drv/);
+  await send1(777, { document: { file_id: "d/o.pdf", file_unique_id: "O1", file_name: "owner-drive.pdf" } }); await tap(777, "8"); assert.equal(drive.state.files.length, n + 1); assert.match(lastSent().text, /drive\.google\.com\/file\/d\/drv/);
   await send1(777, { text: "/upload off" }); await send1(777, { document: { file_id: "d/o.pdf", file_unique_id: "O2", file_name: "owner-site2.pdf" } }); assert.equal(drive.state.files.length, n + 1);
   await send1(777, { document: { file_id: "d/o.pdf", file_unique_id: "O3", file_name: "x.pdf" }, caption: "drive class 12 notes" }); assert.equal(drive.state.files.at(-1).subfolder, "Class 12th");
   assert.equal(gh.state.current().materials.length, mats);
@@ -334,7 +347,7 @@ await test("rejected user loses access, is not re-announced, and approval surviv
   await send1(42420, { document: { file_id: "d/r.pdf", file_unique_id: "R1", file_name: "r.pdf" } }); assert.equal(drive.state.files.length, n); assert.match(toChat(42420).at(-1).text, /not authorized/); assert.equal(toChat(777).length, 0);
   await send1(777, { text: "/reject 777" }); assert.match(lastSent().text, /cannot be rejected|numeric/);
   const stored = fs.readFileSync(path.join(process.env.LOCAL_STORAGE_DIR, "data", "telegram", "drive-access.json"), "utf8"); assert.match(stored, /"42420"/); assert.ok(!stored.includes("TESTTOKEN") && !stored.includes(drive.secret));
-  await send1(777, { text: "/approve 42420" }); await send1(42420, { document: { file_id: "d/r.pdf", file_unique_id: "R1", file_name: "r.pdf" } }); assert.equal(drive.state.files.length, n + 1);
+  await send1(777, { text: "/approve 42420" }); await send1(42420, { document: { file_id: "d/r.pdf", file_unique_id: "R1", file_name: "r.pdf" } }); await tap(42420, "10"); assert.equal(drive.state.files.length, n + 1);
 });
 await test("secrets never appear in any Telegram reply or dashboard response", async () => {
   const all = JSON.stringify(tg.state.sent); assert.ok(!all.includes(drive.secret) && !all.includes("123:TESTTOKEN") && !all.includes(drive.url));

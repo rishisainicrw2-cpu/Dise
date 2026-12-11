@@ -26,7 +26,7 @@ A new person who writes to the bot is recorded as *pending* and you get one mess
 `/start` `/help` `/upload` – everyone approved. `/approve ID` `/reject ID` `/users` `/stats` – owner only.
 
 * Owner: files go to the **website** flow as before, unless you send `/upload` (Drive mode for 30 min, `/upload off` to stop) or the caption starts with `drive`.
-* Caption containing `class 8 / 9 / 10 / 11 / 12` → saved inside the sub-folder `Class 8th` … `Class 12th` (created if missing).
+* **Folder choice:** after you send a file the bot asks *“Where should I save it?”* with buttons **Class 8th · Class 10th · Class 12th · Main folder · Cancel**. The file is saved only after you tap one (only the sender can tap; the question expires after 1 hour). If the caption already says `class 8`, `class 10` or `class 12`, it skips the question. The sub-folders are the ones that already exist in your Drive folder (created if missing).
 * Supported: photos, documents/PDFs, video, audio, voice, video notes, GIFs/animations. Original file names are kept (photos get `photo-<id>.jpg`).
   Programs/scripts (`.exe .bat .js .sh .apk …`) are refused. **Telegram bots can only download files up to 20 MB.**
   Tip: send photos "as File" to keep full quality.

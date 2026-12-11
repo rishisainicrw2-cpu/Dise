@@ -3,14 +3,15 @@
 import { dataGet, dataPut } from "./storage.js";
 import { isAdminId } from "./telegram.js";
 import { todayInZone } from "./env.js";
+import crypto from "node:crypto";
 
 const FILE = "telegram/drive-access.json";
 const MAX_PENDING = 50, MAX_SEEN = 1000, MAX_LOG = 100;
 const ID = /^\d{5,15}$/;
 
 async function load() {
-  try { const t = JSON.parse((await dataGet(FILE)) || "{}"); return { users: t.users || {}, seen: t.seen || {}, log: t.log || [] }; }
-  catch { return { users: {}, seen: {}, log: [] }; }
+  try { const t = JSON.parse((await dataGet(FILE)) || "{}"); return { users: t.users || {}, seen: t.seen || {}, log: t.log || [], waiting: t.waiting || {} }; }
+  catch { return { users: {}, seen: {}, log: [], waiting: {} }; }
 }
 const save = t => dataPut(FILE, JSON.stringify(t));
 const nameOf = u => [u.first_name, u.last_name].filter(Boolean).join(" ") || u.username || String(u.id);
@@ -65,4 +66,20 @@ export async function getStats() {
     top: users.filter(u => u.uploads).sort((a, b) => b.uploads - a.uploads).slice(0, 5),
     recent: t.log.slice(-5).reverse()
   };
+}
+
+// Files waiting for the sender to choose a Drive folder (kept 1 hour, in the persistent store).
+const WAIT_TTL = 3600e3, MAX_WAIT = 60;
+export async function holdUpload(rec) {
+  const t = await load(), now = Date.now();
+  for (const [k, v] of Object.entries(t.waiting)) if (now - v.at > WAIT_TTL) delete t.waiting[k];
+  const keys = Object.keys(t.waiting); if (keys.length >= MAX_WAIT) delete t.waiting[keys[0]];
+  const token = crypto.randomBytes(5).toString("hex");
+  t.waiting[token] = { ...rec, at: now }; await save(t); return token;
+}
+// Returns the held file only for the person who sent it, and only once.
+export async function takeUpload(token, uid) {
+  const t = await load(), v = t.waiting[token];
+  if (!v || Date.now() - v.at > WAIT_TTL || String(v.uid) !== String(uid)) return null;
+  delete t.waiting[token]; await save(t); return v;
 }

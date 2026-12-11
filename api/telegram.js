@@ -1,14 +1,14 @@
 // Telegram webhook. Only the owner (TELEGRAM_ADMIN_ID) and co-admins invited by the owner may control it; every request must carry the webhook secret.
 import { HttpError, rateLimit, readJson, send, wrap } from "./_lib/http.js";
 import { cfg, env, ownerId } from "./_lib/env.js";
-import { answerCallback, downloadFile, sendMessage, verifyWebhookSecret } from "./_lib/telegram.js";
+import { answerCallback, downloadFile, sendMessage, tg, verifyWebhookSecret } from "./_lib/telegram.js";
 import { addAdmin, createInvite, isAllowed, isOwner, listAdmins, redeemInvite, removeAdmin } from "./_lib/team.js";
 import { cancelDraft, getDraft, loadCurrent, previewOf, proposeFromInstruction, publishDraft } from "./_lib/flow.js";
 import { deployState, lastCommit } from "./_lib/github.js";
 import { dataGet, dataPut, mediaPut } from "./_lib/storage.js";
 import { mediaPath, validateUpload } from "./_lib/files.js";
 import { logActivity } from "./_lib/activity.js";
-import { approve, getStats, getStatus, isDuplicate, listAccess, recordUpload, reject, requestAccess, validId } from "./_lib/access.js";
+import { approve, getStats, holdUpload, takeUpload, getStatus, isDuplicate, listAccess, recordUpload, reject, requestAccess, validId } from "./_lib/access.js";
 import { driveConfigured, isBlockedName, MAX_DRIVE_BYTES, safeFileName, uploadToDrive } from "./_lib/drive.js";
 
 const STATE = "telegram/state.json";
@@ -44,7 +44,8 @@ Google Drive: after /upload, every file you send (or any file whose caption star
 const USER_HELP = `DISE Drive upload
 
 Send me a file (document, PDF, photo, video or audio) and I will save it in the DISE Google Drive folder.
-Tip: send photos as "File" to keep the full quality. Add "class 10" (or 8, 9, 11, 12) in the caption to put it in that class folder.
+Tip: send photos as "File" to keep the full quality.
+I will ask which class folder (8th, 10th or 12th) to save it in.
 Files up to 20 MB.
 
 /upload – how uploading works
@@ -67,6 +68,7 @@ function describeFile(m) {
 }
 const classFolder = caption => { const n = /(?:class|क्लास)\s*(\d{1,2})/i.exec(String(caption || ""))?.[1]; return ORD[n] ? `Class ${ORD[n]}` : ""; };
 const inflight = new Set();
+const FOLDERS = ["Class 8th", "Class 10th", "Class 12th"]; // the folders inside the DISE Drive folder
 
 // Saves a Telegram file into Google Drive. Used by approved users, and by admins in Drive mode.
 async function uploadFlow(chat, from, m, isAdmin) {
@@ -76,14 +78,39 @@ async function uploadFlow(chat, from, m, isAdmin) {
   if (isBlockedName(f.name)) return sendMessage(chat, "❌ This file type is not allowed (programs and scripts cannot be uploaded).");
   if (f.size > MAX_DRIVE_BYTES) return sendMessage(chat, `❌ ${f.name} is ${MB(f.size)}. Telegram bots can only receive files up to 20 MB.`);
   if (inflight.has(f.uid) || await isDuplicate(f.uid)) return sendMessage(chat, `ℹ️ ${f.name} was already uploaded. I did not save it again.`);
+  const folder = classFolder(m.caption);
+  if (folder) return doUpload(chat, from, f, folder, isAdmin);
+  // No class in the caption: ask where to save it. The file is only downloaded after the choice.
+  const token = await holdUpload({ uid: from.id, f });
+  await sendMessage(chat, `📁 Where should I save “${f.name}”?`, { reply_markup: { inline_keyboard: [
+    FOLDERS.map(n => ({ text: n, callback_data: `d:${token}:${n.replace(/\D/g, "")}` })),
+    [{ text: "📁 Main folder", callback_data: `d:${token}:0` }, { text: "✖ Cancel", callback_data: `d:${token}:x` }]] } });
+}
+
+// A folder button was pressed.
+async function folderChosen(chat, from, cb, isAdmin) {
+  const [, token, code] = String(cb.data || "").split(":");
+  const ok = text => answerCallback(cb.id, text).catch(() => {});
+  const held = /^[a-f0-9]{10}$/.test(token || "") ? await takeUpload(token, from.id) : null;
+  if (!held) return ok("This file is no longer waiting. Please send it again.");
+  await tg("editMessageReplyMarkup", { chat_id: chat, message_id: cb.message?.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
+  if (code === "x") { await ok("Cancelled"); return sendMessage(chat, "Cancelled. Nothing was saved."); }
+  const folder = ORD[code] ? `Class ${ORD[code]}` : "";
+  if (code !== "0" && !FOLDERS.includes(folder)) return ok("Unknown folder");
+  await ok("Saving…");
+  return doUpload(chat, from, held.f, folder, isAdmin);
+}
+
+async function doUpload(chat, from, f, folder, isAdmin) {
+  if (inflight.has(f.uid) || await isDuplicate(f.uid)) return sendMessage(chat, `ℹ️ ${f.name} was already uploaded. I did not save it again.`);
   inflight.add(f.uid);
   try {
     const { buffer } = await downloadFile(f.id, MAX_DRIVE_BYTES);
-    const r = await uploadToDrive({ name: f.name, mime: f.mime, buffer, subfolder: classFolder(m.caption), requestId: String(f.uid).replace(/[^\w-]/g, "").slice(0, 100), uploader: from.id });
+    const r = await uploadToDrive({ name: f.name, mime: f.mime, buffer, subfolder: folder, requestId: String(f.uid).replace(/[^\w-]/g, "").slice(0, 100), uploader: from.id });
     await recordUpload({ uid: from.id, uniqueId: f.uid, name: r.name, size: buffer.length, driveId: r.id });
-    await logActivity({ actor: `telegram:${from.id}`, action: "drive_upload", summary: `${r.name} (${MB(buffer.length)})`, meta: { driveId: r.id } });
+    await logActivity({ actor: `telegram:${from.id}`, action: "drive_upload", summary: `${r.name} → ${folder || "main folder"} (${MB(buffer.length)})`, meta: { driveId: r.id } });
     // The Drive link is only shown to the administrators; other users just get a confirmation.
-    await sendMessage(chat, `✅ Saved to DISE Drive: ${r.name} (${MB(buffer.length)})${r.duplicate ? "\n(It had already been saved.)" : ""}${isAdmin ? `\nhttps://drive.google.com/file/d/${r.id}/view` : ""}`);
+    await sendMessage(chat, `✅ Saved to DISE Drive › ${folder || "main folder"}: ${r.name} (${MB(buffer.length)})${r.duplicate ? "\n(It had already been saved.)" : ""}${isAdmin ? `\nhttps://drive.google.com/file/d/${r.id}/view` : ""}`);
   } catch (e) {
     const reason = e instanceof HttpError ? e.message : "Unexpected error.";
     if (!(e instanceof HttpError)) console.error("drive upload error:", e.message);
@@ -221,7 +248,7 @@ async function handleText(chat, state, text, from) {
       state.driveUntil = { ...(state.driveUntil || {}) };
       if (/^off$/i.test(arg)) { delete state.driveUntil[from.id]; await saveState(state); return sendMessage(chat, "Drive upload mode is off. Files go to the website flow again."); }
       state.driveUntil[from.id] = Date.now() + 30 * 60e3; await saveState(state);
-      return sendMessage(chat, "📤 Drive upload mode is ON for 30 minutes. Every file you send now is saved to the DISE Google Drive folder (add “class 10” in the caption for that class folder). Send /upload off to stop.\n\nWebsite uploads: send a JPG, PNG, WEBP, PDF, DOCX or XLSX with a caption such as “add to gallery” while Drive mode is off.");
+      return sendMessage(chat, "📤 Drive upload mode is ON for 30 minutes. Every file you send now is saved to the DISE Google Drive folder (I will ask which class folder to use). Send /upload off to stop.\n\nWebsite uploads: send a JPG, PNG, WEBP, PDF, DOCX or XLSX with a caption such as “add to gallery” while Drive mode is off.");
     }
     case "/notice": return arg ? runInstruction(chat, state, `Add a notice: ${arg}`) : sendMessage(chat, "Write the notice after the command, e.g. /notice Institute closed tomorrow.");
     case "/fees": if (arg) return runInstruction(chat, state, `Fees: ${arg}`);
@@ -236,8 +263,9 @@ async function handleText(chat, state, text, from) {
 }
 
 // Approved users may only send files to Drive and read the help. Their text never reaches the website editor or the AI.
-async function approvedUser(res, chat, from, msg) {
+async function approvedUser(res, chat, from, msg, cb) {
   try {
+    if (cb) { if (String(cb.data || "").startsWith("d:")) await folderChosen(chat, from, cb, false); return send(res, 200, { ok: true }); }
     if (msg && describeFile(msg)) await uploadFlow(chat, from, msg, false);
     else if (msg && typeof msg.text === "string") {
       const cmd = msg.text.trim().split(/\s+/)[0].toLowerCase().replace(/@\w+$/, "");
@@ -270,7 +298,7 @@ export default wrap(async (req, res) => {
       }
     }
     const status = await getStatus(from.id);
-    if (status === "approved") return approvedUser(res, chat, from, msg);
+    if (status === "approved") return approvedUser(res, chat, from, msg, cb);
     // Not approved: no uploads, no AI, no website access. Tell the owner once so they can /approve.
     if (status === "none" && msg && await requestAccess(from).catch(() => false)) {
       const nm = [from.first_name, from.last_name].filter(Boolean).join(" ") || from.username || from.id;
@@ -291,7 +319,8 @@ export default wrap(async (req, res) => {
     if (cb) {
       const [kind, id] = String(cb.data || "").split(":");
       await answerCallback(cb.id).catch(() => {});
-      if (kind === "p") await publish(chat, state, id);
+      if (kind === "d") await folderChosen(chat, from, cb, true);
+      else if (kind === "p") await publish(chat, state, id);
       else if (kind === "c") { await cancelDraft(id, "telegram"); if (state.draft === id) { state.draft = null; await saveState(state); } await sendMessage(chat, "Cancelled. Nothing was changed on the website."); }
     } else if (describeFile(msg)) await handleFile(chat, state, msg, from);
     else if (typeof msg.text === "string" && msg.text.trim()) await handleText(chat, state, msg.text.trim().slice(0, 2000), from);
