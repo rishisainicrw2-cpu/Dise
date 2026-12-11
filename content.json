@@ -332,5 +332,22 @@
   "driveFolder": {
     "title": "DISE Study Material",
     "url": "https://drive.google.com/drive/folders/1_leAKWAlXSsq3NtUYfZvzV7q4-ZwXdTU"
-  }
+  },
+  "driveFolders": [
+    {
+      "title": "Class 8th",
+      "url": "https://drive.google.com/drive/folders/1SL9sgSPP7rnB_emSFK-CZQnsgHyy9pg-",
+      "image": "assets/folders/class-8.jpg"
+    },
+    {
+      "title": "Class 10th",
+      "url": "https://drive.google.com/drive/folders/1JeGFNTCd9-ZafVQoDysUVsG-lqWiga2a",
+      "image": "assets/folders/class-10.jpg"
+    },
+    {
+      "title": "Class 12th",
+      "url": "https://drive.google.com/drive/folders/1fKtg_Y8IZzsWGS0dxGWyBdpDABrTDVib",
+      "image": "assets/folders/class-12.jpg"
+    }
+  ]
 }

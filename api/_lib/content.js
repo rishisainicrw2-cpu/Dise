@@ -50,7 +50,8 @@ export const DEFAULT_CONTENT = {
   timetable: [],
   teachers: [],
   materials: [],
-  driveFolder: { title: "Study material folder", url: "" }
+  driveFolder: { title: "Study material folder", url: "" },
+  driveFolders: []
 };
 
 // ---- schema -------------------------------------------------------------
@@ -82,6 +83,7 @@ export const SCHEMA = O({
   timetable: A(O({ class: S(40), subject: S(40), day: S(40), time: S(40), teacher: S(60), note: S(120) }, ["class"]), 120),
   teachers: A(O({ name: S(60), subject: S(60), qualification: S(100), experience: S(60), photo: S(400, "url") }, ["name"]), 60),
   driveFolder: O({ title: S(80), url: S(300, "url") }),
+  driveFolders: A(O({ title: S(80), url: S(300, "url"), image: S(400, "url") }, ["title", "url"]), 40),
   materials: A(O({ title: S(120), class: S(40), subject: S(40), url: S(500, "url"), type: E(["pdf", "docx", "xlsx", "image", "link"]) }, ["title", "url"]), 300)
 });
 
@@ -264,5 +266,6 @@ courses [{name,description,duration,fee}]
 fees [{item,amount,note}]
 timetable [{class,subject,day,time,teacher,note}]
 teachers [{name,subject,qualification,experience,photo}]
+driveFolders [{title,url,image}]                    – class folders from Google Drive shown as picture cards (url = shared Drive folder link, image = card picture)
 driveFolder {title,url}                             – a shared Google Drive FOLDER link; its files are shown on the site's Study material section
 materials [{title,class,subject,url,type:"pdf"|"docx"|"xlsx"|"image"|"link"}]  – study material downloads`.trim();

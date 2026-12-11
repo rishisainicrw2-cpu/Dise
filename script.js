@@ -232,16 +232,28 @@ function renderSections(c) {
     const l = el("a", "info-link", x.type === "image" ? "View →" : x.type === "link" ? "Open →" : "Download →"); l.href = href; l.target = "_blank"; l.rel = "noopener"; card.append(l);
     return card;
   }).filter(Boolean));
-  // Google Drive folder (shared "Anyone with the link") shown inside the Study material section.
-  const df = c.driveFolder || {}, box = document.getElementById("driveBox");
-  const m = /^https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([\w-]{10,})/.exec(String(df.url || ""));
-  if (box) {
-    box.hidden = !m;
-    if (m) {
-      document.getElementById("driveTitle").textContent = df.title || "Study material folder";
-      const fr = document.getElementById("driveFrame"); const src = "https://drive.google.com/embeddedfolderview?id=" + m[1] + "#grid"; if (fr.getAttribute("src") !== src) fr.src = src;
-      const sec = box.closest("section"); if (sec) sec.hidden = false;
-    }
+  // Google Drive study material: class folders as picture cards (opened inside the page), or one main folder.
+  const driveId = u => (/^https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([\w-]{10,})/.exec(String(u || "")) || [])[1];
+  const embed = id => "https://drive.google.com/embeddedfolderview?id=" + id + "#grid";
+  const box = document.getElementById("driveBox"), grid = document.getElementById("folderGrid"), back = document.getElementById("folderBack");
+  const frame = document.getElementById("driveFrame"), dTitle = document.getElementById("driveTitle");
+  const cards = (c.driveFolders || []).filter(f => driveId(f.url));
+  const mainId = driveId((c.driveFolder || {}).url);
+  const show = (id, title) => { dTitle.textContent = title || "Study material"; if (frame.getAttribute("src") !== embed(id)) frame.src = embed(id); box.hidden = false; };
+  if (box && grid) {
+    grid.hidden = true; box.hidden = true; if (back) back.hidden = true;
+    if (cards.length) {
+      grid.replaceChildren(...cards.map(f => {
+        const b = el("button", "folder-card" + POP); b.type = "button";
+        const im = safeUrl(f.image); if (im) { const i = el("img"); i.src = im; i.alt = f.title; i.loading = "lazy"; b.append(i); }
+        b.append(el("span", "folder-name", f.title));
+        b.onclick = () => { grid.hidden = true; back.hidden = false; show(driveId(f.url), f.title); box.scrollIntoView({ behavior: "smooth", block: "start" }); };
+        return b;
+      }));
+      grid.hidden = false;
+      back.onclick = () => { box.hidden = true; back.hidden = true; grid.hidden = false; };
+    } else if (mainId) show(mainId, (c.driveFolder || {}).title);
+    if (cards.length || mainId) { const sec = box.closest("section"); if (sec) sec.hidden = false; }
   }
   void today;
 }

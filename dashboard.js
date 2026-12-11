@@ -12,7 +12,7 @@ const SECTIONS = [
   { id: "timetable", title: "Timetable", ic: "🗓", keys: ["timetable"], help: "One row per class, subject and day." },
   { id: "fees", title: "Fees & Courses", ic: "₹", keys: ["fees", "courses"], help: "Fee structure and the courses on offer." },
   { id: "gallery", title: "Gallery & Media", ic: "🖼", keys: ["gallery"], upload: "gallery", help: "Photos shown in the website gallery. Use “Upload” to add a picture (JPG, PNG or WEBP, up to 4 MB)." },
-  { id: "files", title: "File Manager", ic: "🗂", keys: ["materials", "driveFolder"], upload: "materials", help: "Upload files and manage study material (PDF, DOCX, XLSX)." },
+  { id: "files", title: "File Manager", ic: "🗂", keys: ["materials", "driveFolders", "driveFolder"], upload: "materials", help: "Upload files and manage study material (PDF, DOCX, XLSX)." },
   { id: "seo", title: "SEO Manager", ic: "🔍", keys: ["seo"], help: "How the website appears on Google. Title ≈ 60 characters, description ≈ 155." },
   { id: "telegram", title: "Telegram Bot Settings", ic: "✈" },
   { id: "settings", title: "Website Settings", ic: "⚙", keys: ["contact", "site"], help: "Phone, WhatsApp (digits with country code, e.g. 919694082583), email, address and the footer tagline." },
@@ -20,7 +20,7 @@ const SECTIONS = [
   { id: "security", title: "Security & Admin Settings", ic: "🔒" }
 ];
 const LABELS = { titleLine1: "Heading line 1", titleEm: "Highlighted word", titleLine2: "Heading line 2", dts: "DTS exam", resultsPoster: "Results poster link", seo: "SEO", cls: "Class", src: "Image link", url: "File link", call: "Phone (call)", whatsapp: "WhatsApp number", dts_: "" };
-const SECTION_LABELS = { announcement: "Announcement bar", hero: "Homepage", about: "About", notices: "Notices", toppers: "Toppers", resultsPoster: "Results poster", dts: "DTS exam", classes: "Classes", subjects: "Subjects", teachers: "Teachers", timetable: "Timetable", fees: "Fees", courses: "Courses", gallery: "Gallery", materials: "Study material", driveFolder: "Google Drive folder (shown on the site)", seo: "SEO", contact: "Contact", site: "Website" };
+const SECTION_LABELS = { announcement: "Announcement bar", hero: "Homepage", about: "About", notices: "Notices", toppers: "Toppers", resultsPoster: "Results poster", dts: "DTS exam", classes: "Classes", subjects: "Subjects", teachers: "Teachers", timetable: "Timetable", fees: "Fees", courses: "Courses", gallery: "Gallery", materials: "Study material", driveFolder: "Google Drive main folder", driveFolders: "Class folders with pictures", seo: "SEO", contact: "Contact", site: "Website" };
 const pretty = k => LABELS[k] || k.replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase());
 
 const state = { schema: null, content: null, baseJson: "", sha: "", section: "overview", chat: [], attach: [], ctx: null };
