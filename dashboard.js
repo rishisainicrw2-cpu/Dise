@@ -13,9 +13,14 @@ const SECTIONS = [
   { id: "fees", title: "Fees & Courses", ic: "₹", keys: ["fees", "courses"], help: "Fee structure and the courses on offer." },
   { id: "gallery", title: "Gallery & Media", ic: "🖼", keys: ["gallery"], upload: "gallery", help: "Photos shown in the website gallery. Use “Upload” to add a picture (JPG, PNG or WEBP, up to 4 MB)." },
   { id: "files", title: "File Manager", ic: "🗂", keys: ["materials", "driveFolders", "driveFolder"], upload: "materials", help: "Upload files and manage study material (PDF, DOCX, XLSX)." },
-  { id: "seo", title: "SEO Manager", ic: "🔍", keys: ["seo"], help: "How the website appears on Google. Title ≈ 60 characters, description ≈ 155." },
+  { id: "tests", title: "Test Series", ic: "📝" },
+  { id: "results", title: "Student Results & Rankings", ic: "🏆" },
+  { id: "admissions", title: "Admissions", ic: "📥" },
+  { id: "blog", title: "Blog Articles", ic: "📰", keys: ["articles"], help: "Educational articles for Google. Each published article gets its own page at /blog/<slug>/ with its own title and description (a minute after publishing). Write paragraphs separated by a blank line; start a line with “## ” for a heading. Do not copy text from other websites." },
+  { id: "seo", title: "SEO Manager", ic: "🔍", keys: ["seo"], help: "How the website appears on Google. Title ≈ 60 characters, description ≈ 155. “Page metadata” lets you set a custom title/description for pages like /class-10-coaching-chirawa/." },
+  { id: "seoguide", title: "SEO & Analytics Guide", ic: "📈" },
   { id: "telegram", title: "Telegram Bot Settings", ic: "✈" },
-  { id: "settings", title: "Website Settings", ic: "⚙", keys: ["contact", "site"], help: "Phone, WhatsApp (digits with country code, e.g. 919694082583), email, address and the footer tagline." },
+  { id: "settings", title: "Website Settings", ic: "⚙", keys: ["contact", "site"], help: "Phone, WhatsApp (digits with country code, e.g. 919694082583), email, address, the footer tagline and the Google Analytics 4 ID (G-…, optional)." },
   { id: "logs", title: "Activity Logs", ic: "📜" },
   { id: "security", title: "Security & Admin Settings", ic: "🔒" }
 ];
@@ -99,7 +104,7 @@ function go(id) {
 async function render() {
   const s = SECTIONS.find(x => x.id === state.section), v = $("view"); v.replaceChildren(h("p", { class: "muted" }, "Loading…"));
   try {
-    const fn = { overview: pgOverview, assistant: pgAssistant, telegram: pgTelegram, logs: pgLogs, security: pgSecurity }[s.id];
+    const fn = { overview: pgOverview, assistant: pgAssistant, telegram: pgTelegram, logs: pgLogs, security: pgSecurity, tests: pgTests, results: pgResults, admissions: pgAdmissions, seoguide: pgSeoGuide }[s.id];
     v.replaceChildren(...[].concat(fn ? await fn() : await pgForm(s)).filter(x => x != null && x !== false));
   } catch (e) { v.replaceChildren(h("div", { class: "card" }, h("h3", {}, "Could not load this page"), h("p", { class: "error" }, e.message))); }
   updateDirty();
@@ -239,6 +244,90 @@ async function fileManager() {
           h("button", { class: "btn small danger", onclick: async () => { if (!confirm("Delete this file permanently?")) return; try { await api("delete-file", { method: "POST", body: { url: f.url } }); toast("Deleted"); render(); } catch (e) { toast(e.message); } } }, "Delete"))));
   });
   return [up, h("div", { class: "card" }, h("h3", {}, `Stored files (${files.length})`), files.length ? h("div", { class: "files" }, ...cards) : h("p", { class: "muted" }, "No files uploaded yet."))];
+}
+
+
+// ---------- test series ----------
+const download = (name, text, type = "text/csv") => { const u = URL.createObjectURL(new Blob([text], { type: type + ";charset=utf-8" })); const a = h("a", { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+const blankQ = () => ({ text: "", options: ["", "", "", ""], correct: 0, marks: 1, explanation: "" });
+const fmtTime = s => `${Math.floor(s / 60)}m ${s % 60}s`;
+async function pgTests() {
+  if (state.editTest) return testEditor();
+  const { tests } = await api("tests");
+  const row = t => h("div", { class: "item" }, h("div", { class: "row" }, h("h4", {}, t.title), h("span", { class: `pill ${t.published ? "ok" : ""}` }, t.published ? "Published" : "Draft"), h("span", { class: "sp" }),
+    h("span", { class: "muted" }, `Class ${t.class} · ${t.board} · ${t.subject} · ${t.questions} Q · ${t.totalMarks} marks · ${t.durationMin} min`)),
+    h("div", { class: "row" },
+      h("button", { class: "btn small", onclick: async () => { state.editTest = (await api(`test?id=${t.id}`)).test; render(); } }, "Edit / questions"),
+      h("button", { class: "btn small", onclick: async ev => { await busy(ev.target, async () => { try { await api("test-publish", { method: "POST", body: { id: t.id, published: !t.published } }); toast(t.published ? "Unpublished." : "Published. Students can see it now."); render(); } catch (e) { toast(e.message); } }); } }, t.published ? "Unpublish" : "Publish"),
+      h("button", { class: "btn small", onclick: () => { state.resultsFor = t.id; go("results"); } }, "Results"),
+      h("button", { class: "btn small danger", onclick: async () => { if (!confirm(`Delete “${t.title}”? Student results for it stay stored but cannot be viewed.`)) return; try { await api("test-delete", { method: "POST", body: { id: t.id } }); toast("Deleted."); render(); } catch (e) { toast(e.message); } } }, "Delete")));
+  return [h("p", { class: "help" }, "Create MCQ tests for Classes 1–12 (CBSE / RBSE). Correct answers are stored privately and never sent to students before they submit. Students take tests at /online-test-series/."),
+    h("div", { class: "card" }, h("div", { class: "row" }, h("h3", { style: "margin:0" }, `Tests (${tests.length})`), h("span", { class: "sp" }), h("button", { class: "btn primary", onclick: () => { state.editTest = { title: "", description: "", class: "10", board: "CBSE", subject: "Maths", durationMin: 30, negative: 0, published: false, questions: [blankQ()] }; render(); } }, "+ New test")),
+      tests.length ? h("div", {}, ...tests.map(row)) : h("p", { class: "muted" }, "No tests yet. Create your first test."))];
+}
+function testEditor() {
+  const t = state.editTest, redo = () => render();
+  const inp = (label, key, attrs = {}, wide) => h("div", { class: wide ? "wide" : "" }, h("label", {}, label), h(attrs.tag || "input", { ...attrs, value: t[key] ?? "", oninput: e => { t[key] = attrs.type === "number" ? Number(e.target.value) : e.target.value; } }));
+  const sel = (label, key, opts) => h("div", {}, h("label", {}, label), h("select", { onchange: e => { t[key] = e.target.value; } }, ...opts.map(o => h("option", { value: o, selected: String(t[key]) === o || null }, key === "class" ? "Class " + o : o))));
+  const qs = t.questions.map((q, i) => h("div", { class: "item" },
+    h("div", { class: "row" }, h("h4", {}, `Question ${i + 1}`), h("span", { class: "sp" }),
+      h("button", { class: "btn small ghost", disabled: i === 0 || null, onclick: () => { [t.questions[i - 1], t.questions[i]] = [t.questions[i], t.questions[i - 1]]; redo(); } }, "↑"),
+      h("button", { class: "btn small ghost", disabled: i === t.questions.length - 1 || null, onclick: () => { [t.questions[i + 1], t.questions[i]] = [t.questions[i], t.questions[i + 1]]; redo(); } }, "↓"),
+      h("button", { class: "btn small danger", onclick: () => { if (confirm("Remove this question?")) { t.questions.splice(i, 1); redo(); } } }, "Remove")),
+    h("div", { class: "fields" },
+      h("div", { class: "wide" }, h("label", {}, "Question"), h("textarea", { maxlength: 1000, oninput: e => { q.text = e.target.value; } }, q.text)),
+      h("div", { class: "wide" }, h("label", {}, "Answer options (tick the correct one)"), ...q.options.map((o, n) => h("div", { class: "row", style: "margin-bottom:6px" },
+        h("input", { type: "radio", name: `c${i}`, checked: q.correct === n || null, "aria-label": `Option ${n + 1} is correct`, onchange: () => { q.correct = n; } }),
+        h("input", { value: o, maxlength: 300, placeholder: `Option ${String.fromCharCode(65 + n)}`, style: "flex:1", oninput: e => { q.options[n] = e.target.value; } }),
+        h("button", { class: "btn small ghost", disabled: q.options.length <= 2 || null, "aria-label": "Remove option", onclick: () => { q.options.splice(n, 1); if (q.correct >= q.options.length) q.correct = 0; else if (q.correct > n) q.correct--; redo(); } }, "✕"))),
+        h("button", { class: "btn small", disabled: q.options.length >= 8 || null, onclick: () => { q.options.push(""); redo(); } }, "+ Add option")),
+      h("div", {}, h("label", {}, "Marks"), h("input", { type: "number", min: 0.25, max: 20, step: 0.25, value: q.marks, oninput: e => { q.marks = Number(e.target.value); } })),
+      h("div", { class: "wide" }, h("label", {}, "Explanation (shown after submission, optional)"), h("textarea", { maxlength: 800, oninput: e => { q.explanation = e.target.value; } }, q.explanation || "")))));
+  const save = async (btn, publish) => busy(btn, async () => {
+    try { const r = await api("test-save", { method: "POST", body: { test: { ...t, published: publish ?? t.published } } }); state.editTest = null; toast(`Saved${r.test.published ? " and published" : ""}.`); render(); } catch (e) { toast(e.message); }
+  });
+  return [h("p", { class: "help" }, "Fill in the test details, add questions, tick the correct option for each, then save. Use “Save & publish” to make it visible to students."),
+    h("div", { class: "card" }, h("h3", {}, t.id ? "Edit test" : "New test"), h("div", { class: "fields" },
+      inp("Title", "title", { maxlength: 120, placeholder: "e.g. Class 10 Maths – Chapter 1 Test" }, true), inp("Description (optional)", "description", { maxlength: 400, tag: "textarea" }, true),
+      sel("Class", "class", ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]), sel("Board", "board", ["CBSE", "RBSE", "Both"]), inp("Subject", "subject", { maxlength: 60 }),
+      inp("Duration (minutes)", "durationMin", { type: "number", min: 1, max: 300 }), inp("Negative marks per wrong answer (0 = none)", "negative", { type: "number", min: 0, max: 10, step: 0.25 }))),
+    h("div", { class: "card" }, h("h3", {}, `Questions (${t.questions.length})`), ...qs, h("button", { class: "btn", disabled: t.questions.length >= 200 || null, onclick: () => { t.questions.push(blankQ()); redo(); } }, "+ Add question")),
+    h("div", { class: "sticky-bar" }, h("button", { class: "btn", onclick: () => { if (confirm("Discard changes to this test?")) { state.editTest = null; render(); } } }, "Cancel"),
+      h("button", { class: "btn", onclick: e => save(e.target, false) }, "Save as draft"), h("button", { class: "btn primary", onclick: e => save(e.target, true) }, "Save & publish"))];
+}
+async function pgResults() {
+  const { tests } = await api("tests");
+  if (!tests.length) return [h("div", { class: "card" }, h("p", { class: "muted" }, "Create a test first. Results and rankings appear here once students submit."))];
+  const id = state.resultsFor && tests.some(t => t.id === state.resultsFor) ? state.resultsFor : tests[0].id; state.resultsFor = id;
+  const [an, sub] = await Promise.all([api(`test-analytics?id=${id}`), api(`submissions?id=${id}`)]);
+  const stat = (n, l) => h("div", { class: "stat" }, h("b", {}, String(n)), h("span", {}, l));
+  return [h("div", { class: "card" }, h("div", { class: "row" }, h("label", { for: "rt", style: "margin:0" }, "Test"), h("select", { id: "rt", onchange: e => { state.resultsFor = e.target.value; render(); } }, ...tests.map(t => h("option", { value: t.id, selected: t.id === id || null }, `${t.title} (Class ${t.class})`))), h("span", { class: "sp" }),
+      h("button", { class: "btn", onclick: async ev => { await busy(ev.target, async () => { try { const r = await api(`export-results?id=${id}`); download(r.filename, r.csv); } catch (e) { toast(e.message); } }); } }, "Export results (CSV)"))),
+    h("div", { class: "grid" }, stat(an.started, "Started"), stat(an.submitted, "Submitted"), stat(an.average + "%", "Average"), stat(an.highest + "%", "Highest"), stat(an.lowest + "%", "Lowest"), stat(an.passRate + "%", "Scored 33%+")),
+    h("div", { class: "card" }, h("h3", {}, "Rankings (top 20)"), an.ranking.length ? h("div", { class: "files", style: "display:block;overflow-x:auto" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ...["Rank", "Name", "Mobile", "Marks", "%", "Time"].map(x => h("th", {}, x)))), h("tbody", {}, ...an.ranking.map(r => h("tr", {}, h("td", {}, r.rank), h("td", {}, r.name), h("td", {}, r.phone), h("td", {}, `${r.score}/${r.total}`), h("td", {}, r.percentage + "%"), h("td", {}, fmtTime(r.timeTakenSec))))))) : h("p", { class: "muted" }, "No submissions yet.")),
+    h("div", { class: "card" }, h("h3", {}, "Question analysis"), an.perQuestion.length ? h("div", { style: "overflow-x:auto" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ...["#", "Question", "Answered correctly", "Skipped"].map(x => h("th", {}, x)))), h("tbody", {}, ...an.perQuestion.map(q => h("tr", {}, h("td", {}, q.n), h("td", {}, q.text), h("td", {}, q.correctPct + "%"), h("td", {}, q.skippedPct + "%")))))) : h("p", { class: "muted" }, "No questions.")),
+    h("div", { class: "card" }, h("h3", {}, `All submissions (${sub.submissions.length})`), sub.submissions.length ? h("div", { style: "overflow-x:auto" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ...["Name", "Mobile", "Marks", "%", "Right / Wrong / Skipped", "Time", "Submitted"].map(x => h("th", {}, x)))), h("tbody", {}, ...sub.submissions.map(r => h("tr", {}, h("td", {}, r.name), h("td", {}, r.phone), h("td", {}, `${r.score}/${r.total}`), h("td", {}, r.percentage + "%"), h("td", {}, `${r.correct} / ${r.wrong} / ${r.skipped}`), h("td", {}, fmtTime(r.timeTakenSec)), h("td", {}, new Date(r.submittedAt).toLocaleString("en-IN"))))))) : h("p", { class: "muted" }, "No submissions yet."))];
+}
+async function pgAdmissions() {
+  const { enquiries } = await api("admissions");
+  const card = e => { const note = h("input", { value: e.note || "", maxlength: 400, placeholder: "Note (optional)", style: "flex:1" });
+    return h("div", { class: "item" }, h("div", { class: "row" }, h("h4", {}, e.name), h("span", { class: "muted" }, `${e.phone} · ${e.class || "—"} · ${e.subject || "—"} · ${new Date(e.at).toLocaleString("en-IN")}`)),
+      h("div", { class: "row" }, h("select", { "aria-label": "Status", onchange: async ev => { try { await api("admission-update", { method: "POST", body: { id: e.id, status: ev.target.value } }); toast("Updated."); } catch (x) { toast(x.message); } } }, ...["new", "contacted", "admitted", "closed"].map(o => h("option", { value: o, selected: e.status === o || null }, o[0].toUpperCase() + o.slice(1)))), note,
+        h("button", { class: "btn small", onclick: async () => { try { await api("admission-update", { method: "POST", body: { id: e.id, note: note.value } }); toast("Note saved."); } catch (x) { toast(x.message); } } }, "Save note"),
+        h("a", { class: "btn small", href: `tel:${e.phone}` }, "Call"), h("a", { class: "btn small", href: `https://wa.me/91${e.phone}`, target: "_blank", rel: "noopener" }, "WhatsApp"),
+        h("button", { class: "btn small danger", onclick: async () => { if (!confirm("Delete this enquiry?")) return; try { await api("admission-delete", { method: "POST", body: { id: e.id } }); render(); } catch (x) { toast(x.message); } } }, "Delete"))); };
+  return [h("p", { class: "help" }, "Enquiries sent from the website’s admission form. They are stored privately; only you can see them."),
+    h("div", { class: "card" }, h("div", { class: "row" }, h("h3", { style: "margin:0" }, `Enquiries (${enquiries.length})`), h("span", { class: "sp" }), h("button", { class: "btn", onclick: async ev => { await busy(ev.target, async () => { try { const r = await api("export-admissions"); download(r.filename, r.csv); } catch (e) { toast(e.message); } }); } }, "Export (CSV)")),
+      enquiries.length ? h("div", {}, ...enquiries.map(card)) : h("p", { class: "muted" }, "No enquiries yet."))];
+}
+async function pgSeoGuide() {
+  const d = (t, ...k) => h("div", { class: "card" }, h("h3", {}, t), ...k);
+  return [h("p", { class: "help" }, "This dashboard never shows made-up traffic numbers. Real figures come from Google Search Console and Google Analytics, which you open yourself."),
+    d("Google Search Console (search.google.com/search-console)", h("ul", {}, h("li", {}, h("b", {}, "Total clicks"), ": how many times people clicked your site in Google results."), h("li", {}, h("b", {}, "Impressions"), ": how many times your site appeared in results."), h("li", {}, h("b", {}, "Average position"), ": your typical rank (1 = top). Lower is better."), h("li", {}, h("b", {}, "Queries"), ": the searches that showed your site. Performance → Search results → Queries."), h("li", {}, h("b", {}, "Indexed pages"), ": Indexing → Pages. Shows which pages Google stored."), h("li", {}, h("b", {}, "Core Web Vitals"), ": speed and stability report under Experience."))),
+    d("Submit and check your pages", h("ol", {}, h("li", {}, "Search Console → Sitemaps → enter ", h("code", {}, "sitemap.xml"), " → Submit."), h("li", {}, "URL inspection: paste a page address, press Enter, then “Request indexing” for new pages."), h("li", {}, "If a page is “Discovered – currently not indexed”, give it a few days and add useful internal links; do not resubmit repeatedly."))),
+    d("Google Analytics 4", h("p", {}, "Create a GA4 property, copy the Measurement ID (looks like G-ABC123XYZ) and paste it in Website Settings → Site → Ga4 Id, then publish. Analytics starts a minute later. Leave it empty to switch it off.")),
+    d("Google Business Profile (local search)", h("p", {}, "Search for “DISE Career Institute Chirawa” at business.google.com, claim or create the profile, and make sure the name, address, phone and website (https://dise.us.mw/) match this website exactly. Add real photos and ask real students’ parents for reviews. Never buy reviews.")),
+    d("Honest expectations", h("p", {}, "No one can promise a Google ranking. The meta keywords tag is ignored by Google. What helps: useful pages, real results, a correct Google Business Profile, fast mobile pages and new useful articles.") )];
 }
 
 // ---------- overview ----------

@@ -25,7 +25,7 @@ for (const [label, vp] of [["desktop", { width: 1280, height: 860 }], ["phone", 
   await page.waitForSelector("#app:not([hidden])"); ok("login works");
   await page.waitForSelector(".stat"); await page.screenshot({ path: `${OUT}/dash-${label}-overview.png` });
   // horizontal overflow check on every section
-  const ids = await page.$$eval("#nav button", b => b.map(x => x.dataset.id)); assert.equal(ids.length, 15); ok("15 sections in the menu");
+  const ids = await page.$$eval("#nav button", b => b.map(x => x.dataset.id)); assert.equal(ids.length, 20); ok("20 sections in the menu");
   for (const id of ids) {
     if (label === "phone") await page.click("#menuBtn");
     await page.click(`#nav button[data-id=${id}]`); await page.waitForTimeout(250);

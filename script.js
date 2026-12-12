@@ -45,6 +45,9 @@ document.getElementById("enquiryForm").addEventListener("submit", event => {
     "Please share the batch and fee details. Thank you."
   ].join("\n");
 
+  // Save the enquiry for the admin dashboard (best effort: WhatsApp opens even if this fails).
+  try { fetch("/api/exam?action=enquiry", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, phone, class: studentClass, subject, website: String(form.get("website") || "") }) }).catch(() => {}); } catch { /* ignore */ }
+
   const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
   window.open(url, "_blank", "noopener,noreferrer");
 });
@@ -258,9 +261,18 @@ function renderSections(c) {
   void today;
 }
 
+// Google Analytics 4 is switched on only when a valid measurement ID (G-…) is set in the dashboard.
+function startAnalytics(c) {
+  const id = c && c.site && c.site.ga4Id;
+  if (!/^G-[A-Z0-9]{4,14}$/.test(id || "") || window.gtag) return;
+  const s = document.createElement("script"); s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + id; document.head.append(s);
+  window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); };
+  window.gtag("js", new Date()); window.gtag("config", id);
+}
+
 fetch("content.json", { cache: "no-cache" })
   .then(r => (r.ok ? r.json() : null))
-  .then(applyContent)
+  .then(c => { applyContent(c); startAnalytics(c); })
   .catch(() => {})
   .finally(() => { initPops(); initCounters(); });
 

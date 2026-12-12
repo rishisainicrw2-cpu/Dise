@@ -1,0 +1,13 @@
+/* Layout for the generated SEO pages. Reuses the site header, footer, fonts and colours from style.css. */
+.pg{width:min(900px,calc(100% - 34px));margin:0 auto;padding:18px 0 70px;color:var(--ink);line-height:1.8}
+.pg h1{font-size:clamp(30px,4.4vw,46px);margin:14px 0 18px}.pg h2{font-size:24px;color:var(--navy);margin:34px 0 10px;letter-spacing:-.02em}.pg h3{font-size:17px;color:var(--navy);margin:18px 0 6px}
+.pg p,.pg li{font-size:15px;color:#3e4a60}.pg .lead{font-size:17px;color:#2d3a52}.pg a{color:#9a6a1a;text-decoration:underline;text-underline-offset:3px}
+.crumbs{font-size:12px;color:var(--muted)}.crumbs a{text-decoration:none}.pg-date{font-size:12px;color:var(--muted)}
+.pg-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin:12px 0}.pg-cards>div{border:1px solid var(--line);border-radius:12px;padding:18px;background:#fbfbf8}.pg-cards small{font-size:9px;letter-spacing:.16em;font-weight:700;color:#a4772c}.pg-cards h3{margin-top:6px}.pg-cards p{font-size:13px;margin:0}
+.pg-photo{width:80px;height:80px;border-radius:50%;object-fit:cover;margin-bottom:8px}
+.pg-table{overflow-x:auto}.pg-table table{border-collapse:collapse;width:100%;font-size:13px}.pg-table th,.pg-table td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.pg-cta{background:#f7f0e3;border-radius:12px;padding:16px 20px;margin:30px 0}.pg-cta p{margin:0}.pg-addr{font-size:13px}
+.pg-links{display:flex;flex-wrap:wrap;gap:8px 18px;padding:0;list-style:none}.pg-links a{font-size:14px}
+.pg-posts{list-style:none;padding:0}.pg-posts li{padding:14px 0;border-bottom:1px solid var(--line)}.pg-posts span{font-size:13px;color:var(--muted)}
+.pg-form{background:#f8f8f5;border:1px solid #ecece6;border-radius:12px;padding:24px;max-width:480px}.pg-form label{display:block;font-size:11px;font-weight:700;margin:14px 0 6px}.pg-form input,.pg-form select{width:100%;border:1px solid #d9dce2;border-radius:8px;padding:12px;font:14px 'DM Sans',sans-serif}.pg-form .button{margin-top:18px}.pg-form .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.ex-wrap-in{margin:24px 0}

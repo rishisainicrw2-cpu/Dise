@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://dise.us.mw/</loc><lastmod>2026-12-06</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://dise.us.mw/</loc><lastmod>2026-12-12</lastmod><priority>1.0</priority></url>
+  <url><loc>https://dise.us.mw/rbse-coaching-chirawa/</loc><priority>0.8</priority></url>
+  <url><loc>https://dise.us.mw/cbse-coaching-chirawa/</loc><priority>0.8</priority></url>
+  <url><loc>https://dise.us.mw/class-10-coaching-chirawa/</loc><priority>0.8</priority></url>
+  <url><loc>https://dise.us.mw/class-12-coaching-chirawa/</loc><priority>0.8</priority></url>
+  <url><loc>https://dise.us.mw/maths-coaching-chirawa/</loc><priority>0.8</priority></url>
+  <url><loc>https://dise.us.mw/science-coaching-chirawa/</loc><priority>0.8</priority></url>
+  <url><loc>https://dise.us.mw/classes-1-to-12-chirawa/</loc><priority>0.8</priority></url>
+  <url><loc>https://dise.us.mw/courses/</loc><priority>0.8</priority></url>
+  <url><loc>https://dise.us.mw/results/</loc><priority>0.8</priority></url>
+  <url><loc>https://dise.us.mw/admissions/</loc><priority>0.8</priority></url>
+  <url><loc>https://dise.us.mw/online-test-series/</loc><priority>0.8</priority></url>
 </urlset>

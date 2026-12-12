@@ -33,11 +33,12 @@ export const DEFAULT_CONTENT = {
     { label: "SUBJECT 01", title: "Mathematics", text: "Build logical thinking, numerical confidence and step-by-step problem-solving skills.", symbol: "∑", decoration: "＋ ÷ ×", theme: "math" },
     { label: "SUBJECT 02", title: "Science", text: "Understand scientific ideas through clear explanations, concepts and practical examples.", symbol: "⚛", decoration: "H₂O", theme: "science" }
   ],
-  site: { tagline: "Prepare · Practice · Perform — Together Towards Success." },
+  site: { tagline: "Prepare · Practice · Perform — Together Towards Success.", ga4Id: "" },
   seo: {
     title: "DISE Career Institute, Chirawa | Coaching for Class 1-12 | DTS Exam 2027",
     description: "DISE Career Institute, Chirawa. Classes 1–12, Maths and Science coaching, DTS Exam 2027 with 14 board-preparation tests.",
-    keywords: "DISE, DISE Career Institute, Chirawa coaching, Class 10 Maths Science, DTS Exam 2027, RBSE, CBSE"
+    keywords: "DISE, DISE Career Institute, Chirawa coaching, Class 10 Maths Science, DTS Exam 2027, RBSE, CBSE",
+    pageMeta: []
   },
   contact: { address: "", call: "", whatsapp: "", email: "" },
   dts: { fee: "", schedule: "", groups: [] },
@@ -51,7 +52,8 @@ export const DEFAULT_CONTENT = {
   teachers: [],
   materials: [],
   driveFolder: { title: "Study material folder", url: "" },
-  driveFolders: []
+  driveFolders: [],
+  articles: []
 };
 
 // ---- schema -------------------------------------------------------------
@@ -67,8 +69,8 @@ export const SCHEMA = O({
   about: O({ eyebrow: S(60), heading: S(120), text: S(600), values: A(O({ title: S(60), text: S(300) }, ["title"]), 6) }),
   classes: A(O({ tag: S(40), title: S(60), text: S(200) }, ["title"]), 12),
   subjects: A(O({ label: S(30), title: S(60), text: S(300), symbol: S(6), decoration: S(20), theme: E(["math", "science"]) }, ["title"]), 8),
-  site: O({ tagline: S(160) }),
-  seo: O({ title: S(100), description: S(250), keywords: S(300) }),
+  site: O({ tagline: S(160), ga4Id: S(20, "ga4") }),
+  seo: O({ title: S(100), description: S(250), keywords: S(300), pageMeta: A(O({ path: S(80, "path"), title: S(70), description: S(170) }, ["path"]), 30) }),
   contact: O({ address: S(250), call: S(25, "phone"), whatsapp: S(25, "phone"), email: S(120, "email") }),
   dts: O({
     fee: S(40), schedule: S(80),
@@ -84,6 +86,7 @@ export const SCHEMA = O({
   teachers: A(O({ name: S(60), subject: S(60), qualification: S(100), experience: S(60), photo: S(400, "url") }, ["name"]), 60),
   driveFolder: O({ title: S(80), url: S(300, "url") }),
   driveFolders: A(O({ title: S(80), url: S(300, "url"), image: S(400, "url") }, ["title", "url"]), 40),
+  articles: A(O({ slug: S(60, "slug"), title: S(100), description: S(170), date: S(10, "date"), body: S(12000), published: B() }, ["slug", "title"]), 100),
   materials: A(O({ title: S(120), class: S(40), subject: S(40), url: S(500, "url"), type: E(["pdf", "docx", "xlsx", "image", "link"]) }, ["title", "url"]), 300)
 });
 
@@ -94,9 +97,12 @@ const KIND_CHECK = {
   url: v => v === "" || URL_OK.test(v),
   email: v => v === "" || /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(v),
   phone: v => v === "" || /^\+?[0-9][0-9 ()-]{5,20}$/.test(v),
+  slug: v => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v),
+  ga4: v => v === "" || /^G-[A-Z0-9]{4,14}$/.test(v),
+  path: v => /^\/[a-z0-9\/-]*\/$/.test(v),
   date: v => v === "" || (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)))
 };
-const KIND_HELP = { url: "an https:// link or a site path like assets/…", email: "an email address", phone: "a phone number", date: "a date as YYYY-MM-DD" };
+const KIND_HELP = { slug: "lowercase letters, numbers and hyphens (e.g. how-to-score-well)", ga4: "a Google Analytics 4 ID like G-XXXXXXXXXX", path: "a page path ending in a slash, e.g. /class-10-coaching-chirawa/", url: "an https:// link or a site path like assets/…", email: "an email address", phone: "a phone number", date: "a date as YYYY-MM-DD" };
 // eslint-disable-next-line no-control-regex
 const CTRL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 
@@ -254,7 +260,9 @@ hero {eyebrow,titleLine1,titleEm,titleLine2,text}   – homepage heading and int
 about {eyebrow,heading,text,values:[{title,text}]}  – about section
 classes [{tag,title,text}]                          – class cards (Classes 1–12)
 subjects [{label,title,text,symbol,decoration,theme:"math"|"science"}]
-site {tagline}                                      – footer tagline
+site {tagline, ga4Id}                               – footer tagline; ga4Id = Google Analytics 4 measurement ID (G-…), empty = off
+articles [{slug,title,description,date,body,published}] – blog posts (body: paragraphs separated by a blank line; "## " starts a heading). Published ones appear at /blog/<slug>/
+seo.pageMeta [{path,title,description}]             – custom Google title/description for generated pages such as /class-10-coaching-chirawa/
 seo {title(<=100, ideally 60),description(<=250, ideally 155),keywords}       – Google title/description
 contact {address,call,whatsapp,email}               – contact details (whatsapp = digits with country code)
 dts {fee,schedule,groups:[{title,tests:[{test,date,day,subject,syllabus}]}]}  – DTS exam tables

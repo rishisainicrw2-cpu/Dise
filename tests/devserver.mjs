@@ -27,7 +27,7 @@ export async function startApp() {
     if ((m = u.pathname.match(/^\/api\/admin\/([\w-]+)$/))) { u.searchParams.set("action", m[1]); req.url = `/api/admin?${u.searchParams}`; return mods.admin(req, res); }
     if (u.pathname === "/api/telegram") return mods.telegram(req, res);
     if (u.pathname === "/api/exam") return mods.exam(req, res);
-    let p = u.pathname === "/" ? "/index.html" : u.pathname === "/dashboard" ? "/dashboard.html" : u.pathname;
+    let p = u.pathname.endsWith("/") ? u.pathname + "index.html" : u.pathname === "/dashboard" ? "/dashboard.html" : u.pathname;
     if (/^\/(api|tests|node_modules)\//.test(p)) { res.statusCode = 404; return res.end("not found"); }
     try {
       const file = path.join(ROOT, decodeURIComponent(p));

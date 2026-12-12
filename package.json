@@ -4,7 +4,14 @@
   "type": "module",
   "version": "2.0.0",
   "description": "DISE Career Institute website with AI website manager (Vercel functions)",
-  "engines": { "node": ">=20" },
-  "scripts": { "test": "node tests/e2e.mjs" },
-  "dependencies": { "@vercel/blob": "^2.9.0" }
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node tests/e2e.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  }
 }
