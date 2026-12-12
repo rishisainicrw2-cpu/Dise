@@ -360,6 +360,85 @@ await test("webhook is connected from the dashboard with the secret token", asyn
   const i = (await A.admin("telegram-info")).json; assert.equal(i.bot, "dise_test_bot"); assert.equal(i.webhookSet, true);
 });
 
+
+console.log("\nOnline test series & admissions");
+const ex = (action, body, method = "POST") => fetch(url + "/api/exam?action=" + action, { method, headers: { "content-type": "application/json" }, body: method === "GET" ? undefined : JSON.stringify(body || {}) });
+const exj = async (action, body, method) => { const r = await ex(action, body, method); return { status: r.status, json: await r.json().catch(() => null) }; };
+const sample = { title: "Class 10 Maths - Sample Test", class: "10", board: "CBSE", subject: "Maths", durationMin: 20, negative: 0.5, published: false, description: "Sample", questions: [
+  { text: "2 + 2 = ?", options: ["3", "4", "5", "6"], correct: 1, marks: 2, explanation: "Basic addition" },
+  { text: "Square root of 81?", options: ["7", "8", "9"], correct: 2, marks: 2 },
+  { text: "Value of pi (approx)?", options: ["2.14", "3.14", "4.14", "5.14", "6.14"], correct: 1, marks: 1 }] };
+let T, att;
+await test("admin test APIs require login and CSRF header", async () => {
+  const anon = new Client(); for (const a of ["tests", "test-analytics?id=t-00000000", "admissions", "export-admissions"]) assert.equal((await anon.admin(a)).status, 401, a);
+  assert.equal((await anon.admin("test-save", { method: "POST", body: { test: sample } })).status, 401);
+  assert.equal((await A.admin("test-save", { method: "POST", body: { test: sample }, csrf: false })).status, 403);
+});
+await test("admin creates a test; invalid tests are rejected with clear messages", async () => {
+  const bad = (t) => A.admin("test-save", { method: "POST", body: { test: t } });
+  assert.equal((await bad({ ...sample, class: "13" })).status, 400); assert.equal((await bad({ ...sample, board: "ICSE" })).status, 400);
+  assert.equal((await bad({ ...sample, questions: [{ text: "x", options: ["a"], correct: 0 }] })).status, 400);
+  assert.equal((await bad({ ...sample, questions: [{ text: "x", options: ["a", "b"], correct: 5 }] })).status, 400);
+  assert.equal((await bad({ ...sample, published: true, questions: [] })).status, 400);
+  const r = await A.admin("test-save", { method: "POST", body: { test: sample } }); assert.equal(r.status, 200); T = r.json.test; assert.match(T.id, /^t-[a-f0-9]{8}$/); assert.equal(T.questions.length, 3);
+});
+await test("unpublished tests are invisible to students", async () => {
+  assert.equal((await exj("tests", null, "GET")).json.tests.length, 0); assert.equal((await exj("start", { testId: T.id, name: "Riya", phone: "9876543210" })).status, 404);
+});
+await test("publish → students can browse, but the list never contains answers", async () => {
+  assert.equal((await A.admin("test-publish", { method: "POST", body: { id: T.id, published: true } })).status, 200);
+  const r = await exj("tests", null, "GET"); assert.equal(r.json.tests.length, 1); assert.equal(r.json.tests[0].totalMarks, 5);
+  assert.ok(!/correct|explanation/i.test(JSON.stringify(r.json)));
+});
+await test("starting needs a valid name and mobile; questions are sent WITHOUT correct answers", async () => {
+  assert.equal((await exj("start", { testId: T.id, name: "R", phone: "9876543210" })).status, 400); assert.equal((await exj("start", { testId: T.id, name: "Riya", phone: "12345" })).status, 400);
+  const r = await exj("start", { testId: T.id, name: "Riya Sharma", phone: "+91 98765 43210" }); assert.equal(r.status, 200); att = { ...r.json, testId: T.id };
+  assert.equal(att.test.questionList.length, 3); assert.ok(att.endsAt > Date.now()); const raw = JSON.stringify(r.json); assert.ok(!/"correct"|explanation|Basic addition/.test(raw), "no answers leaked");
+});
+await test("submit is graded on the server (marks + negative marking), correct answers appear only afterwards", async () => {
+  const q = att.test.questionList; const wrong = await exj("submit", { testId: T.id, attemptId: att.attemptId, token: "0".repeat(32), answers: {} }); assert.equal(wrong.status, 404);
+  const r = await exj("submit", { testId: T.id, attemptId: att.attemptId, token: att.token, answers: { [q[0].id]: 1, [q[1].id]: 0, [q[2].id]: 99, bogus: 1 } });
+  assert.equal(r.status, 200); assert.equal(r.json.correct, 1); assert.equal(r.json.wrong, 1); assert.equal(r.json.skipped, 1); assert.equal(r.json.score, 1.5); assert.equal(r.json.total, 5); assert.equal(r.json.percentage, 30);
+  assert.equal(r.json.review[0].status, "correct"); assert.equal(r.json.review[0].explanation, "Basic addition"); assert.equal(r.json.review[1].correct, 2); assert.equal(r.json.phone, "xxxxxx3210");
+});
+await test("duplicate submission is refused; result needs the secret token; history lists the attempt", async () => {
+  assert.equal((await exj("submit", { testId: T.id, attemptId: att.attemptId, token: att.token, answers: {} })).status, 409);
+  assert.equal((await exj("result", { testId: T.id, attemptId: att.attemptId, token: "f".repeat(32) })).status, 404);
+  assert.equal((await exj("result", { testId: T.id, attemptId: att.attemptId, token: att.token })).json.score, 1.5);
+  const h = await exj("history", { items: [{ testId: T.id, id: att.attemptId, token: att.token }, { testId: T.id, id: "a".repeat(16), token: "b".repeat(32) }] }); assert.equal(h.json.history.length, 1); assert.equal(h.json.history[0].percentage, 30);
+});
+await test("marksheet PDF is generated for the owner of the attempt only", async () => {
+  const r = await ex("marksheet", { testId: T.id, attemptId: att.attemptId, token: att.token }); assert.equal(r.status, 200); assert.match(r.headers.get("content-type"), /pdf/);
+  const b = Buffer.from(await r.arrayBuffer()); assert.equal(b.toString("latin1", 0, 5), "%PDF-"); assert.match(b.toString("latin1"), /Riya Sharma/); assert.match(b.toString("latin1"), /xxxxxx3210/); assert.ok(!b.toString("latin1").includes("9876543210"));
+  assert.equal((await ex("marksheet", { testId: T.id, attemptId: att.attemptId, token: "e".repeat(32) })).status, 404);
+});
+await test("expired attempts cannot be submitted; resume works only while time remains", async () => {
+  const r = (await exj("start", { testId: T.id, name: "Amit", phone: "9123456789" })).json;
+  const resumed = await exj("resume", { testId: T.id, attemptId: r.attemptId, token: r.token }); assert.equal(resumed.status, 200); assert.ok(!/"correct"/.test(JSON.stringify(resumed.json)));
+  const real = Date.now; Date.now = () => real() + 25 * 60e3 + 3 * 60e3;
+  try { assert.equal((await exj("submit", { testId: T.id, attemptId: r.attemptId, token: r.token, answers: {} })).status, 410); } finally { Date.now = real; }
+});
+await test("admin sees submissions, analytics, ranking and a safe CSV export", async () => {
+  const sub = (await A.admin(`submissions?id=${T.id}`)).json.submissions; assert.equal(sub.length, 1); assert.equal(sub[0].name, "Riya Sharma");
+  const an = (await A.admin(`test-analytics?id=${T.id}`)).json; assert.equal(an.submitted, 1); assert.equal(an.highest, 30); assert.equal(an.ranking[0].rank, 1); assert.equal(an.perQuestion[0].correctPct, 100);
+  const s2 = await exj("start", { testId: T.id, name: "=HYPERLINK(\"x\")", phone: "9000000001" }); await exj("submit", { testId: T.id, attemptId: s2.json.attemptId, token: s2.json.token, answers: {} });
+  const csv = (await A.admin(`export-results?id=${T.id}`)).json.csv; assert.match(csv, /^Rank,Name,Mobile/); assert.match(csv, /Riya Sharma/); assert.ok(!/(^|,)=HYPERLINK/m.test(csv), "formula injection neutralised");
+});
+await test("admin edits and deletes tests", async () => {
+  const r = await A.admin("test-save", { method: "POST", body: { test: { ...T, title: "Renamed test", questions: T.questions.slice(0, 2) } } }); assert.equal(r.json.test.title, "Renamed test"); assert.equal(r.json.test.id, T.id); assert.equal(r.json.test.questions.length, 2);
+  assert.equal((await A.admin("test-publish", { method: "POST", body: { id: T.id, published: false } })).status, 200); assert.equal((await exj("tests", null, "GET")).json.tests.length, 0);
+  assert.equal((await A.admin("test-delete", { method: "POST", body: { id: T.id } })).status, 200); assert.equal((await A.admin(`test?id=${T.id}`)).status, 404);
+});
+await test("admission enquiries are saved, managed in the dashboard, and abuse is limited", async () => {
+  assert.equal((await exj("enquiry", { name: "Parent One", phone: "9812345678", class: "Class 10", subject: "Maths" })).status, 200);
+  assert.equal((await exj("enquiry", { name: "Bot", phone: "9812345679", website: "spam" })).status, 200);
+  assert.equal((await exj("enquiry", { name: "X", phone: "123" })).status, 400);
+  const list = (await A.admin("admissions")).json.enquiries; assert.equal(list.length, 1); assert.equal(list[0].status, "new");
+  const u = await A.admin("admission-update", { method: "POST", body: { id: list[0].id, status: "contacted", note: "Called" } }); assert.equal(u.json.enquiry.status, "contacted");
+  assert.match((await A.admin("export-admissions")).json.csv, /Parent One/);
+  assert.equal((await A.admin("admission-delete", { method: "POST", body: { id: list[0].id } })).status, 200); assert.equal((await A.admin("admissions")).json.enquiries.length, 0);
+});
+
 console.log("\nTelegram team (co-admins)");
 await test("owner invites a co-admin with a one-time code; strangers cannot manage admins", async () => {
   tg.state.sent.length = 0;

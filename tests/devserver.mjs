@@ -19,13 +19,14 @@ export async function startApp() {
   });
   delete process.env.BLOB_READ_WRITE_TOKEN; delete process.env.DATA_BLOB_READ_WRITE_TOKEN;
   const mods = {};
-  for (const n of ["auth", "admin", "telegram"]) mods[n] = (await import(`../api/${n}.js`)).default;
+  for (const n of ["auth", "admin", "telegram", "exam"]) mods[n] = (await import(`../api/${n}.js`)).default;
   const srv = http.createServer(async (req, res) => {
     const u = new URL(req.url, "http://x");
     let m;
     if (u.pathname === "/api/auth") return mods.auth(req, res);
     if ((m = u.pathname.match(/^\/api\/admin\/([\w-]+)$/))) { u.searchParams.set("action", m[1]); req.url = `/api/admin?${u.searchParams}`; return mods.admin(req, res); }
     if (u.pathname === "/api/telegram") return mods.telegram(req, res);
+    if (u.pathname === "/api/exam") return mods.exam(req, res);
     let p = u.pathname === "/" ? "/index.html" : u.pathname === "/dashboard" ? "/dashboard.html" : u.pathname;
     if (/^\/(api|tests|node_modules)\//.test(p)) { res.statusCode = 404; return res.end("not found"); }
     try {

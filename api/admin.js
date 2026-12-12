@@ -10,6 +10,7 @@ import { WEB_UPLOAD_LIMIT, mediaPath, validateUpload } from "./_lib/files.js";
 import { logActivity, readLogs } from "./_lib/activity.js";
 import { getMe, getWebhookInfo, setWebhook } from "./_lib/telegram.js";
 import { env } from "./_lib/env.js";
+import { allTests, analytics, attemptsOf, clearPublicCache, deleteEnquiry, deleteTest, getTest, listEnquiries, saveTest, summary, toCsv, updateEnquiry, validateTest } from "./_lib/exam.js";
 
 const hdr = (req, k) => decodeURIComponent(String(req.headers[k] || "")).slice(0, 120);
 const isUrlUsed = (content, url) => JSON.stringify(content).includes(JSON.stringify(url).slice(1, -1));
@@ -96,6 +97,48 @@ const handlers = {
     return { ok: true };
   },
 
+  // ----- Online test series -----
+  async tests() { return { tests: (await allTests()).map(summary) }; },
+  async test(req, q) { const t = await getTest(q.get("id")); if (!t) throw new HttpError(404, "Test not found."); return { test: t }; },
+  async "test-save"(req) {
+    const b = await readJson(req, 1024 * 1024);
+    const old = b.test?.id ? await getTest(b.test.id) : null;
+    if (b.test?.id && !old) throw new HttpError(404, "Test not found.");
+    const t = validateTest(b.test, old); await saveTest(t); clearPublicCache();
+    await logActivity({ action: old ? "test_updated" : "test_created", summary: `${t.title} (${t.questions.length} questions${t.published ? ", published" : ""})` });
+    return { test: t };
+  },
+  async "test-publish"(req) {
+    const b = await readJson(req, 4096), t = await getTest(b.id); if (!t) throw new HttpError(404, "Test not found.");
+    t.published = !!b.published; if (t.published && !t.questions.length) throw new HttpError(400, "Add at least one question before publishing.");
+    t.updatedAt = new Date().toISOString(); await saveTest(t); clearPublicCache();
+    await logActivity({ action: t.published ? "test_published" : "test_unpublished", summary: t.title }); return { ok: true, published: t.published };
+  },
+  async "test-delete"(req) {
+    const b = await readJson(req, 4096), t = await getTest(b.id); if (!t) throw new HttpError(404, "Test not found.");
+    await deleteTest(t.id); clearPublicCache(); await logActivity({ action: "test_deleted", summary: t.title }); return { ok: true };
+  },
+  async "test-analytics"(req, q) { return await analytics(String(q.get("id"))); },
+  async submissions(req, q) {
+    const t = await getTest(q.get("id")); if (!t) throw new HttpError(404, "Test not found.");
+    const rows = (await attemptsOf(t.id)).filter(a => a.status === "submitted").sort((a, b) => b.submittedAt - a.submittedAt);
+    return { test: summary(t), submissions: rows.map(a => ({ id: a.id, name: a.name, phone: a.phone, score: a.score, total: a.total, percentage: a.percentage, correct: a.correct, wrong: a.wrong, skipped: a.skipped, timeTakenSec: a.timeTakenSec, submittedAt: a.submittedAt, late: !!a.late })) };
+  },
+  async "export-results"(req, q) {
+    const t = await getTest(q.get("id")); if (!t) throw new HttpError(404, "Test not found.");
+    const rows = (await attemptsOf(t.id)).filter(a => a.status === "submitted").sort((a, b) => b.score - a.score || a.timeTakenSec - b.timeTakenSec);
+    await logActivity({ action: "results_exported", summary: t.title });
+    return { filename: `results-${t.id}.csv`, csv: toCsv(["Rank", "Name", "Mobile", "Score", "Total", "Percentage", "Correct", "Wrong", "Not attempted", "Time (sec)", "Submitted at"], rows.map((a, i) => [i + 1, a.name, a.phone, a.score, a.total, a.percentage, a.correct, a.wrong, a.skipped, a.timeTakenSec, new Date(a.submittedAt).toISOString()])) };
+  },
+  // ----- Admissions (website enquiries) -----
+  async admissions() { return { enquiries: await listEnquiries() }; },
+  async "admission-update"(req) { const b = await readJson(req, 4096); return { enquiry: await updateEnquiry(b.id, b) }; },
+  async "admission-delete"(req) { const b = await readJson(req, 4096); await deleteEnquiry(b.id); await logActivity({ action: "enquiry_deleted", summary: String(b.id) }); return { ok: true }; },
+  async "export-admissions"() {
+    const rows = await listEnquiries(2000); await logActivity({ action: "admissions_exported", summary: `${rows.length} enquiries` });
+    return { filename: "admissions.csv", csv: toCsv(["Date", "Name", "Mobile", "Class", "Subject", "Status", "Note"], rows.map(e => [e.at, e.name, e.phone, e.class, e.subject, e.status, e.note])) };
+  },
+
   async "telegram-info"() {
     if (!env("TELEGRAM_BOT_TOKEN")) return { configured: false };
     try {
@@ -121,7 +164,7 @@ export default wrap(async (req, res) => {
   if (!h || !Object.hasOwn(handlers, action)) throw new HttpError(404, "Unknown action.");
   const session = requireAdmin(req);
   if (!rateLimit(`admin:${session.sid}:${clientIp(req)}`, 120, 60e3)) throw new HttpError(429, "Too many requests. Slow down a little.");
-  const readOnly = ["schema", "content", "status", "logs", "files", "draft", "deploy", "telegram-info"].includes(action);
+  const readOnly = ["schema", "content", "status", "logs", "files", "draft", "deploy", "telegram-info", "tests", "test", "test-analytics", "submissions", "export-results", "admissions", "export-admissions"].includes(action);
   if (readOnly ? req.method !== "GET" : req.method !== "POST") throw new HttpError(405, "Method not allowed.");
   send(res, 200, await h(req, url.searchParams));
 });
