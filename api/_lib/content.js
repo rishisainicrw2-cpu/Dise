@@ -70,7 +70,7 @@ export const SCHEMA = O({
   classes: A(O({ tag: S(40), title: S(60), text: S(200) }, ["title"]), 12),
   subjects: A(O({ label: S(30), title: S(60), text: S(300), symbol: S(6), decoration: S(20), theme: E(["math", "science"]) }, ["title"]), 8),
   site: O({ tagline: S(160), ga4Id: S(20, "ga4") }),
-  seo: O({ title: S(100), description: S(250), keywords: S(300), pageMeta: A(O({ path: S(80, "path"), title: S(70), description: S(170) }, ["path"]), 30) }),
+  seo: O({ title: S(100), description: S(250), keywords: S(500), pageMeta: A(O({ path: S(80, "path"), title: S(70), description: S(170) }, ["path"]), 30) }),
   contact: O({ address: S(250), call: S(25, "phone"), whatsapp: S(25, "phone"), email: S(120, "email") }),
   dts: O({
     fee: S(40), schedule: S(80),
