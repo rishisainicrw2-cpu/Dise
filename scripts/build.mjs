@@ -14,7 +14,7 @@ const metaOverride = Object.fromEntries((c.seo?.pageMeta || []).map(m => [m.path
 const OG = `${SITE}/assets/og-card.jpg`;
 const pages = []; // { path, title, description, lastmod? }
 
-const ORG = { "@type": "EducationalOrganization", "@id": `${SITE}/#org`, name: "DISE Career Institute", url: `${SITE}/`, logo: `${SITE}/assets/favicon-512.png`, telephone: tel ? "+91" + tel.slice(-10) : undefined, email: ct.email || undefined, address: { "@type": "PostalAddress", streetAddress: "Karmasthali, Jangir Colony, Mandrela Bypass", addressLocality: "Chirawa", addressRegion: "Rajasthan", postalCode: "333026", addressCountry: "IN" } };
+const ORG = { "@type": "EducationalOrganization", "@id": `${SITE}/#org`, name: "DISE Career Institute", alternateName: ["DISE Career Institute Chirawa", "DISE Coaching Chirawa"], url: `${SITE}/`, logo: `${SITE}/assets/favicon-512.png`, telephone: tel ? "+91" + tel.slice(-10) : undefined, email: ct.email || undefined, address: { "@type": "PostalAddress", streetAddress: "Karmasthali, Jangir Colony, Mandrela Bypass", addressLocality: "Chirawa", addressRegion: "Rajasthan", postalCode: "333026", addressCountry: "IN" } };
 
 function layout({ p, title, description, h1, body, ld = [], crumbs = [], type = "website", noindex = false, extraHead = "", extraScript = "" }) {
   const o = metaOverride[p] || {}; title = o.title || title; description = o.description || description;
@@ -28,6 +28,7 @@ function layout({ p, title, description, h1, body, ld = [], crumbs = [], type = 
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
+  <meta name="keywords" content="${esc(c.seo?.keywords || "")}">
   <meta name="robots" content="${noindex ? "noindex, follow" : "index, follow, max-image-preview:large"}">
   <link rel="canonical" href="${url}">
   <meta name="theme-color" content="#101b35">
