@@ -10,7 +10,7 @@ import { WEB_UPLOAD_LIMIT, mediaPath, validateUpload } from "./_lib/files.js";
 import { logActivity, readLogs } from "./_lib/activity.js";
 import { getMe, getWebhookInfo, setWebhook } from "./_lib/telegram.js";
 import { env } from "./_lib/env.js";
-import { allTests, analytics, attemptsOf, clearPublicCache, deleteEnquiry, deleteTest, getTest, listEnquiries, saveTest, summary, toCsv, updateEnquiry, validateTest } from "./_lib/exam.js";
+import { allTests, analytics, attemptsOf, clearPublicCache, deleteEnquiry, deleteTest, getTest, installRbse10, listEnquiries, passInfo, saveTest, summary, toCsv, updateEnquiry, validateTest } from "./_lib/exam.js";
 
 const hdr = (req, k) => decodeURIComponent(String(req.headers[k] || "")).slice(0, 120);
 const isUrlUsed = (content, url) => JSON.stringify(content).includes(JSON.stringify(url).slice(1, -1));
@@ -118,17 +118,18 @@ const handlers = {
     const b = await readJson(req, 4096), t = await getTest(b.id); if (!t) throw new HttpError(404, "Test not found.");
     await deleteTest(t.id); clearPublicCache(); await logActivity({ action: "test_deleted", summary: t.title }); return { ok: true };
   },
+  async "install-rbse10"() { const made = await installRbse10(); await logActivity({ action: "rbse10_installed", summary: made.length ? `${made.length} test(s) added` : "already present" }); return { added: made.length }; },
   async "test-analytics"(req, q) { return await analytics(String(q.get("id"))); },
   async submissions(req, q) {
     const t = await getTest(q.get("id")); if (!t) throw new HttpError(404, "Test not found.");
     const rows = (await attemptsOf(t.id)).filter(a => a.status === "submitted").sort((a, b) => b.submittedAt - a.submittedAt);
-    return { test: summary(t), submissions: rows.map(a => ({ id: a.id, name: a.name, phone: a.phone, score: a.score, total: a.total, percentage: a.percentage, correct: a.correct, wrong: a.wrong, skipped: a.skipped, timeTakenSec: a.timeTakenSec, submittedAt: a.submittedAt, late: !!a.late })) };
+    return { test: summary(t), submissions: rows.map(a => ({ id: a.id, name: a.name, phone: a.phone, score: a.score, total: a.total, percentage: a.percentage, correct: a.correct, wrong: a.wrong, skipped: a.skipped, timeTakenSec: a.timeTakenSec, submittedAt: a.submittedAt, late: !!a.late, passed: passInfo(t, a.score, a.total).passed })) };
   },
   async "export-results"(req, q) {
     const t = await getTest(q.get("id")); if (!t) throw new HttpError(404, "Test not found.");
     const rows = (await attemptsOf(t.id)).filter(a => a.status === "submitted").sort((a, b) => b.score - a.score || a.timeTakenSec - b.timeTakenSec);
     await logActivity({ action: "results_exported", summary: t.title });
-    return { filename: `results-${t.id}.csv`, csv: toCsv(["Rank", "Name", "Mobile", "Score", "Total", "Percentage", "Correct", "Wrong", "Not attempted", "Time (sec)", "Submitted at"], rows.map((a, i) => [i + 1, a.name, a.phone, a.score, a.total, a.percentage, a.correct, a.wrong, a.skipped, a.timeTakenSec, new Date(a.submittedAt).toISOString()])) };
+    return { filename: `results-${t.id}.csv`, csv: toCsv(["Rank", "Name", "Mobile", "Score", "Total", "Percentage", "Result", "Correct", "Wrong", "Not attempted", "Time (sec)", "Submitted at"], rows.map((a, i) => [i + 1, a.name, a.phone, a.score, a.total, a.percentage, passInfo(t, a.score, a.total).passed ? "Pass" : "Fail", a.correct, a.wrong, a.skipped, a.timeTakenSec, new Date(a.submittedAt).toISOString()])) };
   },
   // ----- Admissions (website enquiries) -----
   async admissions() { return { enquiries: await listEnquiries() }; },

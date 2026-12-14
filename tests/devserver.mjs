@@ -14,7 +14,7 @@ export async function startApp() {
   Object.assign(process.env, {
     ADMIN_PASSWORD: "correct horse battery", SESSION_SECRET: "s".repeat(48), GITHUB_TOKEN: "ghp_test", GITHUB_REPO: "owner/repo", GITHUB_BRANCH: "main",
     GITHUB_API_URL: gh.url, AI_GATEWAY_API_KEY: "ai_test", AI_GATEWAY_URL: ai.url, TELEGRAM_BOT_TOKEN: "123:TESTTOKEN", TELEGRAM_API_URL: tg.url,
-    TELEGRAM_ADMIN_ID: "777", TELEGRAM_WEBHOOK_SECRET: "w".repeat(32), SITE_URL: "https://dise.example", GOOGLE_SCRIPT_URL: drive.url, GOOGLE_SCRIPT_SECRET: drive.secret, DISE_STORAGE: "local",
+    TELEGRAM_ADMIN_ID: "777", TELEGRAM_WEBHOOK_SECRET: "w".repeat(32), SITE_URL: "https://dise.example", GOOGLE_SCRIPT_URL: drive.url, GOOGLE_SCRIPT_SECRET: drive.secret, DISE_STORAGE: "local", DISE_NO_SEED: "1",
     LOCAL_STORAGE_DIR: fs.mkdtempSync(path.join(os.tmpdir(), "dise-test-"))
   });
   delete process.env.BLOB_READ_WRITE_TOKEN; delete process.env.DATA_BLOB_READ_WRITE_TOKEN;

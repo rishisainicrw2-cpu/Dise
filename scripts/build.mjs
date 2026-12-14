@@ -16,9 +16,9 @@ const pages = []; // { path, title, description, lastmod? }
 
 const ORG = { "@type": "EducationalOrganization", "@id": `${SITE}/#org`, name: "DISE Career Institute", alternateName: ["DISE Career Institute Chirawa", "DISE Coaching Chirawa"], url: `${SITE}/`, logo: `${SITE}/assets/favicon-512.png`, telephone: tel ? "+91" + tel.slice(-10) : undefined, email: ct.email || undefined, address: { "@type": "PostalAddress", streetAddress: "Karmasthali, Jangir Colony, Mandrela Bypass", addressLocality: "Chirawa", addressRegion: "Rajasthan", postalCode: "333026", addressCountry: "IN" } };
 
-function layout({ p, title, description, h1, body, ld = [], crumbs = [], type = "website", noindex = false, extraHead = "", extraScript = "" }) {
+function layout({ p, title, description, h1, body, ld = [], crumbs = [], type = "website", noindex = false, canonical = "", extraHead = "", extraScript = "" }) {
   const o = metaOverride[p] || {}; title = o.title || title; description = o.description || description;
-  const url = `${SITE}${p}`;
+  const url = `${SITE}${canonical || p}`;
   const bc = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ name: "Home", url: `${SITE}/` }, ...crumbs, { name: h1, url }].map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.name, item: x.url })) };
   const graph = [bc, ...ld].map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("\n  ");
   const html = `<!doctype html>
@@ -60,7 +60,7 @@ function layout({ p, title, description, h1, body, ld = [], crumbs = [], type = 
   <header class="site-header">
     <a class="brand" href="/" aria-label="DISE Career Institute home"><img class="brand-logo" src="/assets/dise-institute-logo.jpg" alt="DISE Institute logo" width="44" height="44"><span><strong>DISE</strong><small>CAREER INSTITUTE</small></span></a>
     <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
-    <nav id="mainNav" aria-label="Main"><a href="/">Home</a><a href="/classes-1-to-12-chirawa/">Classes</a><a href="/courses/">Courses</a><a href="/online-test-series/">Test series</a><a href="/results/">Results</a><a href="/blog/">Blog</a><a href="/admissions/" class="nav-cta">Admissions <span>↗</span></a></nav>
+    <nav id="mainNav" aria-label="Main"><a href="/">Home</a><a href="/classes-1-to-12-chirawa/">Classes</a><a href="/courses/">Courses</a><a href="/online-tests/">Test series</a><a href="/results/">Results</a><a href="/blog/">Blog</a><a href="/admissions/" class="nav-cta">Admissions <span>↗</span></a></nav>
   </header>
   <main class="pg">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a>${crumbs.map(x => ` › <a href="${x.url.replace(SITE, "")}">${esc(x.name)}</a>`).join("")} › <span>${esc(h1)}</span></nav>
@@ -78,7 +78,7 @@ function layout({ p, title, description, h1, body, ld = [], crumbs = [], type = 
 const add = (p, title, description, extra = {}) => { pages.push({ path: p, ...extra }); return { p, title, description }; };
 const cta = `<div class="pg-cta"><p><strong>Want to know more?</strong> Call <a href="tel:+91${tel.slice(-10)}">${esc(ct.call)}</a>, message us on <a href="https://wa.me/${wa}">WhatsApp</a> or send an <a href="/admissions/">admission enquiry</a>.</p></div>`;
 const addr = `<p class="pg-addr"><strong>Address:</strong> ${esc(ct.address || "Chirawa, Rajasthan")}. <a href="https://www.google.com/maps/search/?api=1&query=DISE+Career+Institute+Chirawa+Rajasthan" rel="noopener">View on Google Maps</a></p>`;
-const related = `<h2>Explore more</h2><ul class="pg-links"><li><a href="/online-test-series/">Online test series</a></li><li><a href="/classes-1-to-12-chirawa/">Classes 1–12</a></li><li><a href="/class-10-coaching-chirawa/">Class 10 coaching</a></li><li><a href="/class-12-coaching-chirawa/">Class 12 coaching</a></li><li><a href="/maths-coaching-chirawa/">Maths coaching</a></li><li><a href="/science-coaching-chirawa/">Science coaching</a></li><li><a href="/courses/">Courses</a></li><li><a href="/results/">Results</a></li><li><a href="/admissions/">Admissions</a></li></ul>`;
+const related = `<h2>Explore more</h2><ul class="pg-links"><li><a href="/online-tests/">Online test series</a></li><li><a href="/classes-1-to-12-chirawa/">Classes 1–12</a></li><li><a href="/class-10-coaching-chirawa/">Class 10 coaching</a></li><li><a href="/class-12-coaching-chirawa/">Class 12 coaching</a></li><li><a href="/maths-coaching-chirawa/">Maths coaching</a></li><li><a href="/science-coaching-chirawa/">Science coaching</a></li><li><a href="/courses/">Courses</a></li><li><a href="/results/">Results</a></li><li><a href="/admissions/">Admissions</a></li></ul>`;
 const dtsBlock = () => { const d = c.dts; if (!d?.groups?.length) return ""; return `<h2>DTS Exam 2027 – board-preparation tests for Class 10</h2><p>The DISE Test Series (DTS) runs from ${esc(d.schedule)} with ${d.groups.reduce((n, g) => n + g.tests.length, 0)} tests in Maths and Science. Registration fee: ${esc(d.fee)}.</p>` + d.groups.map(g => `<h3>${esc(g.title)}</h3><div class="pg-table"><table><thead><tr><th>Test</th><th>Date</th><th>Subject</th><th>Syllabus</th></tr></thead><tbody>${g.tests.map(t => `<tr><td>${esc(t.test)}</td><td>${esc(t.date)} (${esc(t.day)})</td><td>${esc(t.subject)}</td><td>${esc(t.syllabus)}</td></tr>`).join("")}</tbody></table></div>`).join(""); };
 const crumbsFor = (...x) => x.map(([name, p]) => ({ name, url: SITE + p }));
 
@@ -124,11 +124,31 @@ landing("classes-1-to-12-chirawa", { title: "Classes 1 to 12 Coaching in Chirawa
 // ---- online test series (the app) ----
 {
   const p = "/online-test-series/", m = add(p, "Online Test Series – Class 10 & 12 Mock Tests | DISE Career Institute", "Free online mock tests for CBSE and RBSE students: choose class, board and subject, take a timed MCQ test and get instant marks, answers and a PDF marksheet.");
-  layout({ ...m, h1: "Online test series", extraHead: `<link rel="stylesheet" href="/exam.css">`,
+  layout({ ...m, h1: "Online test series", canonical: "/online-tests/", extraHead: `<link rel="stylesheet" href="/exam.css">`,
     body: `<p class="lead">Practise with timed multiple-choice tests for CBSE and RBSE students. Choose your class, board and subject, take the test, and see your marks and the correct answers instantly. Class 10 and Class 12 tests come first, more classes are added over time.</p>
 <div class="ex-wrap-in"><div id="examApp"><noscript>Please enable JavaScript to take the online tests.</noscript></div></div>
 <h2>How it works</h2><ol><li>Pick a test and enter your name and mobile number.</li><li>Answer within the time limit. You can move between questions and mark questions for review.</li><li>The test submits itself when time is up. Marks are calculated on our server.</li><li>Review correct answers and download a PDF marksheet.</li></ol>${cta}${related}`,
     extraScript: `<script src="/exam.js"></script>`, ld: [{ "@context": "https://schema.org", ...ORG }] });
+}
+pages.splice(pages.findIndex(x => x.path === "/online-test-series/"), 1); // its canonical is /online-tests/
+// ---- RBSE Class 10 online tests: hub + one page per test (clean URLs) ----
+const PDF = "/assets/RBSE_Class_10_Maths_Science_100_MCQ_Practice_Set.pdf";
+const pdfBlock = `<h2>Question bank PDF</h2><p>Download all 100 MCQs (50 Maths + 50 Science) with the answer key and explanations, or open the PDF in your browser. It works on mobile and desktop.</p><div class="ex-pdf"><a class="ex-btn" href="${PDF}" download="RBSE_Class_10_Maths_Science_100_MCQ_Practice_Set.pdf">Download Question Bank</a><a class="ex-btn ghost" href="${PDF}" target="_blank" rel="noopener">View PDF</a></div><p class="pg-note">These are practice questions aligned to common RBSE/NCERT Class 10 topics. They are not presented as verified previous-year questions.</p>`;
+const testFacts = `<ul><li>50 multiple-choice questions, 4 options each, 1 mark per question (50 marks)</li><li>60 minutes, with a countdown timer and automatic submission</li><li>No negative marking</li><li>Instant result with pass/fail, correct and wrong answers, time taken and a full answer review</li></ul>`;
+const testLinks = `<div class="pg-cards"><div><small>RBSE · Class 10</small><h3>Mathematics</h3><p>50 MCQ practice test · 50 marks · 60 minutes</p><p><a href="/online-tests/rbse-class-10-maths/">Take the Maths test →</a></p></div><div><small>RBSE · Class 10</small><h3>Science</h3><p>50 MCQ practice test · 50 marks · 60 minutes</p><p><a href="/online-tests/rbse-class-10-science/">Take the Science test →</a></p></div></div>`;
+const appBox = slug => `<div class="ex-wrap-in"><div id="examApp"${slug ? ` data-slug="${slug}"` : ""}><noscript>Please enable JavaScript to take the online tests.</noscript></div></div>`;
+const examHead = `<link rel="stylesheet" href="/exam.css">`, examJs = `<script src="/exam.js"></script>`;
+{
+  const p = "/online-tests/", m = add(p, "Rajasthan Board Class 10 Test Series | RBSE Class 10 MCQ Practice – DISE", "Free RBSE Class 10 Maths and Science online tests: 50 MCQs each, 60-minute timer, instant result and answer review. Download the 100-MCQ question bank PDF.");
+  layout({ ...m, h1: "Rajasthan Board Class 10 Test Series", extraHead: examHead, extraScript: examJs, ld: [{ "@context": "https://schema.org", ...ORG }],
+    body: `<p class="lead">Practise for the RBSE Class 10 board exam with timed MCQ tests in Mathematics and Science from DISE Career Institute, Chirawa. Each test has 50 questions and a 60-minute timer.</p>${testLinks}${testFacts}<h2>All published tests</h2>${appBox("")}${pdfBlock}<h2>RBSE Class 10 MCQ practice</h2><p>Attempt the tests as many times as you like. After submitting you see which answers were right, which were wrong and the explanation for each question. For regular classes in Chirawa see <a href="/class-10-coaching-chirawa/">Class 10 coaching</a>.</p>${cta}${related}` });
+}
+for (const [slug, subj, title, h1, desc] of [
+  ["rbse-class-10-maths", "Mathematics", "RBSE Class 10 Maths Online Test | 50 MCQ Practice – DISE Career Institute", "RBSE Class 10 Maths Online Test", "Take the RBSE Class 10 Maths online test: 50 MCQs, 60 minutes, instant result with answers and explanations. Free practice from DISE Career Institute, Chirawa."],
+  ["rbse-class-10-science", "Science", "RBSE Class 10 Science Online Test | 50 MCQ Practice – DISE Career Institute", "RBSE Class 10 Science Online Test", "Take the RBSE Class 10 Science online test: 50 MCQs on Physics, Chemistry and Biology, 60 minutes, instant result and answer review. Free practice from DISE."]]) {
+  const p = `/online-tests/${slug}/`, m = add(p, title, desc), other = slug.endsWith("maths") ? "science" : "maths";
+  layout({ ...m, h1, extraHead: examHead, extraScript: examJs, crumbs: crumbsFor(["Online tests", "/online-tests/"]), ld: [{ "@context": "https://schema.org", ...ORG }],
+    body: `<p class="lead">Practise ${subj} for the Rajasthan Board (RBSE) Class 10 exam. Start the test below, enter your name and mobile number, and finish within 60 minutes.</p>${testFacts}${appBox(slug)}${pdfBlock}<h2>More tests</h2><ul class="pg-links"><li><a href="/online-tests/rbse-class-10-${other}/">RBSE Class 10 ${other === "maths" ? "Maths" : "Science"} online test</a></li><li><a href="/online-tests/">Rajasthan Board Class 10 test series</a></li></ul>${cta}${related}` });
 }
 // ---- blog (articles published from the dashboard) ----
 const arts = (c.articles || []).filter(a => a.published && a.slug && a.title && a.body).sort((a, b) => String(b.date).localeCompare(String(a.date)));

@@ -24,3 +24,10 @@ Tests: `npm test` (API, mocked GitHub/AI/Telegram) and `node tests/ui.mjs` (brow
 
 ## Telegram → Google Drive uploads
 See **DRIVE_UPLOAD.md** (Apps Script, authorization, `GOOGLE_SCRIPT_URL`, `GOOGLE_SCRIPT_SECRET`, approvals).
+
+## RBSE Class 10 online tests (Maths + Science)
+- The two 50-question tests ("RBSE Class 10 Mathematics" / "RBSE Class 10 Science") are installed automatically the first time anyone opens the test list, and only once. If you delete one, it stays deleted; the dashboard button **Tests → Install RBSE Class 10 tests** adds back any that are missing (it never overwrites).
+- Public URLs: `/online-tests/`, `/online-tests/rbse-class-10-maths/`, `/online-tests/rbse-class-10-science/`. The question-bank PDF is `assets/RBSE_Class_10_Maths_Science_100_MCQ_Practice_Set.pdf`.
+- Pass mark: Dashboard → Tests → Edit → "Passing percentage" (default 33%). Duration, marks per question and questions are edited in the same screen.
+- All questions are tagged "Practice". Only tag a question "Verified PYQ" (with year) after you have checked it against the official paper.
+- Tests: `node tests/rbse10.mjs` and `PW=playwright node tests/rbse10-ui.mjs`.

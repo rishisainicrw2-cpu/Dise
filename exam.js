@@ -27,6 +27,7 @@ async function browse() {
   stopTimer();
   mount(h("p", { class: "ex-muted" }, "Loading tests…"));
   let tests = []; try { tests = (await call("tests", null, "GET")).tests; } catch (e) { return mount(msg(e.message)); }
+  const only = root.dataset.slug; if (only) tests = tests.filter(t => t.slug === only);
   const f = { cls: "", board: "", subject: "" };
   const list = h("div", { class: "ex-grid" });
   const sel = (label, key, opts) => h("label", { class: "ex-filter" }, label, h("select", { onchange: e => { f[key] = e.target.value; paint(); } }, h("option", { value: "" }, "All"), ...opts.map(o => h("option", { value: o }, key === "cls" ? "Class " + o : o))));
@@ -38,11 +39,11 @@ async function browse() {
   const card = t => h("article", { class: "ex-card" },
     h("div", { class: "ex-tags" }, h("span", {}, `Class ${t.class}`), h("span", {}, t.board), h("span", {}, t.subject)),
     h("h3", {}, t.title), t.description && h("p", { class: "ex-muted" }, t.description),
-    h("p", { class: "ex-meta" }, `${t.questions} questions · ${t.totalMarks} marks · ${t.durationMin} min${t.negative ? ` · −${t.negative} per wrong answer` : " · no negative marking"}`),
+    h("p", { class: "ex-meta" }, `${t.questions} questions · ${t.totalMarks} marks · ${t.durationMin} min${t.negative ? ` · −${t.negative} per wrong answer` : " · no negative marking"} · pass ${t.passPercent}%`),
     h("button", { class: "ex-btn", onclick: () => intro(t) }, "Start test"));
   const hist = store.get("dise-exam-history") || [];
   mount(
-    h("div", { class: "ex-filters" }, sel("Class", "cls", uniq("class")), sel("Board", "board", ["CBSE", "RBSE"]), sel("Subject", "subject", uniq("subject")),
+    only ? h("div", { class: "ex-filters" }, h("button", { class: "ex-btn ghost", onclick: showHistory }, `My results${hist.length ? ` (${hist.length})` : ""}`), h("a", { class: "ex-btn ghost", href: "/online-tests/" }, "All tests")) : h("div", { class: "ex-filters" }, sel("Class", "cls", uniq("class")), sel("Board", "board", ["CBSE", "RBSE"]), sel("Subject", "subject", uniq("subject")),
       h("button", { class: "ex-btn ghost", onclick: showHistory }, `My results${hist.length ? ` (${hist.length})` : ""}`)),
     list);
   paint();
@@ -60,7 +61,7 @@ function intro(t) {
     catch (x) { err.replaceChildren(msg(x.message)); go.disabled = false; }
   } },
     h("h2", {}, t.title), h("p", { class: "ex-meta" }, `Class ${t.class} · ${t.board} · ${t.subject} · ${t.questions} questions · ${t.totalMarks} marks · ${t.durationMin} minutes`),
-    h("ul", { class: "ex-rules" }, h("li", {}, "The timer starts when you press Begin and cannot be paused."), h("li", {}, "The test submits itself when time is over."), h("li", {}, t.negative ? `Each wrong answer deducts ${t.negative} mark(s). Unanswered questions score 0.` : "There is no negative marking."), h("li", {}, "Correct answers are shown after you submit.")),
+    h("ul", { class: "ex-rules" }, h("li", {}, "The timer starts when you press Begin and cannot be paused."), h("li", {}, "The test submits itself when time is over."), h("li", {}, t.negative ? `Each wrong answer deducts ${t.negative} mark(s). Unanswered questions score 0.` : "There is no negative marking."), h("li", {}, `Pass mark: ${t.passPercent}% (${Math.round(t.totalMarks * t.passPercent) / 100} of ${t.totalMarks} marks).`), h("li", {}, "Correct answers are shown after you submit.")),
     h("label", { for: "exName" }, "Name"), name, h("label", { for: "exPhone" }, "Mobile number"), phone, err,
     h("div", { class: "ex-row" }, go, h("button", { class: "ex-btn ghost", type: "button", onclick: browse }, "Back"))));
 }
@@ -113,11 +114,12 @@ function showResult(r, token) {
   const stat = (n, l) => h("div", { class: "ex-stat" }, h("b", {}, String(n)), h("span", {}, l));
   const dl = h("button", { class: "ex-btn", onclick: async e => { e.target.disabled = true; try { const b = await call("marksheet", { testId: r.testId, attemptId: r.attemptId, token }); const u = URL.createObjectURL(b); const a = h("a", { href: u, download: "DISE-marksheet.pdf" }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); } catch (x) { alert(x.message); } e.target.disabled = false; } }, "Download PDF marksheet");
   mount(h("div", { class: "ex-panel" }, h("h2", {}, r.title), h("p", { class: "ex-meta" }, `${r.name} · Class ${r.class} · ${r.board} · ${r.subject}`),
-    h("div", { class: "ex-stats" }, stat(`${r.score}/${r.total}`, "Marks"), stat(`${r.percentage}%`, "Percentage"), stat(r.correct, "Correct"), stat(r.wrong, "Wrong"), stat(r.skipped, "Not attempted")),
+    h("p", { class: `ex-badge ${r.passed ? "pass" : "fail"}`, role: "status" }, `${r.passed ? "PASS" : "FAIL"} · pass mark ${r.passMarks} of ${r.total} (${r.passPercent}%)`),
+    h("div", { class: "ex-stats" }, stat(`${r.score}/${r.total}`, "Marks"), stat(`${r.percentage}%`, "Percentage"), stat(r.correct + r.wrong + r.skipped, "Total questions"), stat(r.correct + r.wrong, "Attempted"), stat(r.correct, "Correct"), stat(r.wrong, "Wrong"), stat(r.skipped, "Not attempted"), stat(mmss(r.timeTakenSec || 0), "Time taken")),
     h("div", { class: "ex-row" }, dl, h("button", { class: "ex-btn ghost", onclick: browse }, "More tests"), h("button", { class: "ex-btn ghost", onclick: showHistory }, "My results"))),
     h("h3", { class: "ex-h" }, "Review your answers"),
     ...r.review.map((q, n) => h("article", { class: `ex-review ${q.status}` },
-      h("p", { class: "ex-meta" }, `Q${n + 1} · ${q.status === "correct" ? "Correct" : q.status === "wrong" ? "Wrong" : "Not attempted"} · ${q.marks} mark${q.marks === 1 ? "" : "s"}`), h("p", { class: "ex-q" }, q.text),
+      h("p", { class: "ex-meta" }, `Q${n + 1}${q.ref ? " (" + q.ref + ")" : ""} · ${q.status === "correct" ? "Correct" : q.status === "wrong" ? "Wrong" : "Not attempted"} · ${q.marks} mark${q.marks === 1 ? "" : "s"} · ${q.sourceType === "Verified PYQ" ? "Verified PYQ" + (q.year ? " " + q.year : "") : "Practice question"}`), h("p", { class: "ex-q" }, q.text),
       h("ul", {}, ...q.options.map((o, i) => h("li", { class: `${i === q.correct ? "right" : ""}${i === q.chosen && i !== q.correct ? " bad" : ""}` }, `${String.fromCharCode(65 + i)}. ${o}`, i === q.correct ? " ✓ correct answer" : "", i === q.chosen && i !== q.correct ? " ✗ your answer" : ""))),
       q.explanation && h("p", { class: "ex-expl" }, "Explanation: " + q.explanation))));
 }

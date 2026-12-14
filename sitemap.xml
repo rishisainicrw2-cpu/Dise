@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://dise.us.mw/</loc><lastmod>2026-12-13</lastmod><priority>1.0</priority></url>
+  <url><loc>https://dise.us.mw/</loc><lastmod>2026-12-14</lastmod><priority>1.0</priority></url>
   <url><loc>https://dise.us.mw/rbse-coaching-chirawa/</loc><priority>0.8</priority></url>
   <url><loc>https://dise.us.mw/cbse-coaching-chirawa/</loc><priority>0.8</priority></url>
   <url><loc>https://dise.us.mw/class-10-coaching-chirawa/</loc><priority>0.8</priority></url>
@@ -11,5 +11,7 @@
   <url><loc>https://dise.us.mw/courses/</loc><priority>0.8</priority></url>
   <url><loc>https://dise.us.mw/results/</loc><priority>0.8</priority></url>
   <url><loc>https://dise.us.mw/admissions/</loc><priority>0.8</priority></url>
-  <url><loc>https://dise.us.mw/online-test-series/</loc><priority>0.8</priority></url>
+  <url><loc>https://dise.us.mw/online-tests/</loc><priority>0.8</priority></url>
+  <url><loc>https://dise.us.mw/online-tests/rbse-class-10-maths/</loc><priority>0.8</priority></url>
+  <url><loc>https://dise.us.mw/online-tests/rbse-class-10-science/</loc><priority>0.8</priority></url>
 </urlset>

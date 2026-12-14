@@ -11,3 +11,4 @@
 .pg-posts{list-style:none;padding:0}.pg-posts li{padding:14px 0;border-bottom:1px solid var(--line)}.pg-posts span{font-size:13px;color:var(--muted)}
 .pg-form{background:#f8f8f5;border:1px solid #ecece6;border-radius:12px;padding:24px;max-width:480px}.pg-form label{display:block;font-size:11px;font-weight:700;margin:14px 0 6px}.pg-form input,.pg-form select{width:100%;border:1px solid #d9dce2;border-radius:8px;padding:12px;font:14px 'DM Sans',sans-serif}.pg-form .button{margin-top:18px}.pg-form .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .ex-wrap-in{margin:24px 0}
+.pg-note{font-size:.9rem;color:#5b6475}
