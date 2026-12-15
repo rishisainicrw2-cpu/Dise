@@ -16,7 +16,7 @@ const pages = []; // { path, title, description, lastmod? }
 
 const ORG = { "@type": "EducationalOrganization", "@id": `${SITE}/#org`, name: "DISE Career Institute", alternateName: ["DISE Career Institute Chirawa", "DISE Coaching Chirawa"], url: `${SITE}/`, logo: `${SITE}/assets/favicon-512.png`, telephone: tel ? "+91" + tel.slice(-10) : undefined, email: ct.email || undefined, address: { "@type": "PostalAddress", streetAddress: "Karmasthali, Jangir Colony, Mandrela Bypass", addressLocality: "Chirawa", addressRegion: "Rajasthan", postalCode: "333026", addressCountry: "IN" } };
 
-function layout({ p, title, description, h1, body, ld = [], crumbs = [], type = "website", noindex = false, canonical = "", extraHead = "", extraScript = "" }) {
+function layout({ p, title, description, h1, body, ld = [], crumbs = [], type = "website", noindex = false, canonical = "", keywords = "", extraHead = "", extraScript = "" }) {
   const o = metaOverride[p] || {}; title = o.title || title; description = o.description || description;
   const url = `${SITE}${canonical || p}`;
   const bc = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ name: "Home", url: `${SITE}/` }, ...crumbs, { name: h1, url }].map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.name, item: x.url })) };
@@ -28,7 +28,7 @@ function layout({ p, title, description, h1, body, ld = [], crumbs = [], type = 
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
-  <meta name="keywords" content="${esc(c.seo?.keywords || "")}">
+  <meta name="keywords" content="${esc(keywords ? keywords + ", DISE Career Institute Chirawa" : (c.seo?.keywords || ""))}">
   <meta name="robots" content="${noindex ? "noindex, follow" : "index, follow, max-image-preview:large"}">
   <link rel="canonical" href="${url}">
   <meta name="theme-color" content="#101b35">
@@ -140,14 +140,14 @@ const appBox = slug => `<div class="ex-wrap-in"><div id="examApp"${slug ? ` data
 const examHead = `<link rel="stylesheet" href="/exam.css">`, examJs = `<script src="/exam.js"></script>`;
 {
   const p = "/online-tests/", m = add(p, "Rajasthan Board Class 10 Test Series | RBSE Class 10 MCQ Practice – DISE", "Free RBSE Class 10 Maths and Science online tests: 50 MCQs each, 60-minute timer, instant result and answer review. Download the 100-MCQ question bank PDF.");
-  layout({ ...m, h1: "Rajasthan Board Class 10 Test Series", extraHead: examHead, extraScript: examJs, ld: [{ "@context": "https://schema.org", ...ORG }],
+  layout({ ...m, keywords: "Rajasthan Board Class 10 Test Series, RBSE Class 10 MCQ Practice, RBSE Class 10 Maths Online Test, RBSE Class 10 Science Online Test, Class 10 MCQ question bank PDF", h1: "Rajasthan Board Class 10 Test Series", extraHead: examHead, extraScript: examJs, ld: [{ "@context": "https://schema.org", ...ORG }],
     body: `<p class="lead">Practise for the RBSE Class 10 board exam with timed MCQ tests in Mathematics and Science from DISE Career Institute, Chirawa. Each test has 50 questions and a 60-minute timer.</p>${testLinks}${testFacts}<h2>All published tests</h2>${appBox("")}${pdfBlock}<h2>RBSE Class 10 MCQ practice</h2><p>Attempt the tests as many times as you like. After submitting you see which answers were right, which were wrong and the explanation for each question. For regular classes in Chirawa see <a href="/class-10-coaching-chirawa/">Class 10 coaching</a>.</p>${cta}${related}` });
 }
 for (const [slug, subj, title, h1, desc] of [
   ["rbse-class-10-maths", "Mathematics", "RBSE Class 10 Maths Online Test | 50 MCQ Practice – DISE Career Institute", "RBSE Class 10 Maths Online Test", "Take the RBSE Class 10 Maths online test: 50 MCQs, 60 minutes, instant result with answers and explanations. Free practice from DISE Career Institute, Chirawa."],
   ["rbse-class-10-science", "Science", "RBSE Class 10 Science Online Test | 50 MCQ Practice – DISE Career Institute", "RBSE Class 10 Science Online Test", "Take the RBSE Class 10 Science online test: 50 MCQs on Physics, Chemistry and Biology, 60 minutes, instant result and answer review. Free practice from DISE."]]) {
   const p = `/online-tests/${slug}/`, m = add(p, title, desc), other = slug.endsWith("maths") ? "science" : "maths";
-  layout({ ...m, h1, extraHead: examHead, extraScript: examJs, crumbs: crumbsFor(["Online tests", "/online-tests/"]), ld: [{ "@context": "https://schema.org", ...ORG }],
+  layout({ ...m, keywords: `RBSE Class 10 ${slug.endsWith("maths") ? "Maths" : "Science"} Online Test, RBSE Class 10 ${slug.endsWith("maths") ? "Maths" : "Science"} MCQ, RBSE Class 10 ${slug.endsWith("maths") ? "Maths" : "Science"} 50 MCQ practice, Rajasthan Board Class 10 ${slug.endsWith("maths") ? "Maths" : "Science"} test`, h1, extraHead: examHead, extraScript: examJs, crumbs: crumbsFor(["Online tests", "/online-tests/"]), ld: [{ "@context": "https://schema.org", ...ORG }],
     body: `<p class="lead">Practise ${subj} for the Rajasthan Board (RBSE) Class 10 exam. Start the test below, enter your name and mobile number, and finish within 60 minutes.</p>${testFacts}${appBox(slug)}${pdfBlock}<h2>More tests</h2><ul class="pg-links"><li><a href="/online-tests/rbse-class-10-${other}/">RBSE Class 10 ${other === "maths" ? "Maths" : "Science"} online test</a></li><li><a href="/online-tests/">Rajasthan Board Class 10 test series</a></li></ul>${cta}${related}` });
 }
 // ---- blog (articles published from the dashboard) ----
